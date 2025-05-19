@@ -1,4 +1,4 @@
-export class Point2D {
+export class Vertex2 {
   x: number;
   y: number;
 

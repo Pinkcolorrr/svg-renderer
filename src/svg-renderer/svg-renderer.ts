@@ -1,4 +1,4 @@
-import { isCircle, isPoly, Primitive, PrimitiveStyle } from "./primitive.ts";
+import { isCircle, isPoly, Primitive, PrimitiveStyle } from "@/primitives";
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -12,7 +12,7 @@ export class SvgRenderer {
   }
 
   private init(containerRef: Element, height: number, width: number) {
-    this.svgContainer.setAttribute("id", "line-svg");
+    this.svgContainer.setAttribute("id", "svg-container");
     this.svgContainer.setAttribute("width", `${width}`);
     this.svgContainer.setAttribute("height", `${height}`);
     this.svgContainer.setAttribute("style", "position: absolute; top: 0; left: 0;");
