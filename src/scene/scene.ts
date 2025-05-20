@@ -1,4 +1,4 @@
-import { Mesh } from "@/primitives";
+import { Mesh } from "@/mesh";
 
 export class Scene {
   private _objects: Mesh[] = [];

@@ -1,13 +1,13 @@
-import { Primitive } from "./primitive.ts";
-import { PrimitiveStyle } from "./primitive-style.ts";
+import { Renderable2 } from "./renderable2.ts";
+import { SvgPrimitiveStyle } from "./svg-primitive-style.ts";
 import { Vertex2 } from "./vertex2.ts";
 
-export class Poly2 extends Primitive {
+export class Poly2 extends Renderable2 {
   readonly type = "poly";
   readonly points: Vertex2[];
   readonly closed: boolean;
 
-  constructor(points: Vertex2[], closed: boolean, styles?: PrimitiveStyle) {
+  constructor(points: Vertex2[], closed: boolean, styles?: SvgPrimitiveStyle) {
     super();
 
     this.points = points;
@@ -16,6 +16,6 @@ export class Poly2 extends Primitive {
   }
 }
 
-export function isPoly(primitive: Primitive): primitive is Poly2 {
+export function isPoly(primitive: Renderable2): primitive is Poly2 {
   return primitive.type === "poly";
 }

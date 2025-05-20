@@ -1,7 +1,6 @@
-export interface PrimitiveStyle {
+export interface SvgPrimitiveStyle {
   fill?: string;
   fillOpacity?: number | string;
-  fillRule?: "nonzero" | "evenodd";
   opacity?: number | string;
   stroke?: string;
   strokeOpacity?: number | string;

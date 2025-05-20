@@ -1,13 +1,13 @@
-import { Primitive } from "./primitive.ts";
-import { PrimitiveStyle } from "./primitive-style.ts";
+import { Renderable2 } from "./renderable2.ts";
+import { SvgPrimitiveStyle } from "./svg-primitive-style.ts";
 import { Vertex2 } from "./vertex2.ts";
 
-export class Circle2 extends Primitive {
+export class Circle2 extends Renderable2 {
   readonly type = "circle";
   pos: Vertex2;
   r: number;
 
-  constructor(pos: Vertex2, r: number, styles?: PrimitiveStyle) {
+  constructor(pos: Vertex2, r: number, styles?: SvgPrimitiveStyle) {
     super();
 
     this.pos = pos;
@@ -16,6 +16,6 @@ export class Circle2 extends Primitive {
   }
 }
 
-export function isCircle(primitive: Primitive): primitive is Circle2 {
+export function isCircle(primitive: Renderable2): primitive is Circle2 {
   return primitive.type === "circle";
 }

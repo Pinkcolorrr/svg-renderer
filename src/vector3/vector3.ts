@@ -1,8 +1,12 @@
-import { Vertex3 } from "../primitives/vertex3.ts";
+export class Vector3 {
+  x: number;
+  y: number;
+  z: number;
 
-export class Vector3 extends Vertex3 {
-  constructor(x: number, y: number, z: number) {
-    super(x, y, z);
+  constructor(x: number = 0, y: number = 0, z: number = 0) {
+    this.x = x;
+    this.y = y;
+    this.z = z;
   }
 
   get module(): number {

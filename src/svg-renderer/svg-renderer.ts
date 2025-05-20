@@ -1,4 +1,7 @@
-import { isCircle, isPoly, Primitive, PrimitiveStyle } from "@/primitives";
+import { isCircle } from "@/primitives/circle2.ts";
+import { isPoly } from "@/primitives/poly2.ts";
+import { Renderable2 } from "@/primitives/renderable2.ts";
+import { SvgPrimitiveStyle } from "@/primitives/svg-primitive-style.ts";
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -20,24 +23,27 @@ export class SvgRenderer {
     containerRef.appendChild(this.svgContainer);
   }
 
-  render(primitives: Primitive[]) {
-    const groups = this.groupByStyle(primitives);
+  render(objects: Renderable2[][]) {
     const usedKeys = new Set<string>();
 
-    for (const key of groups.keys()) {
-      const groupPrimitives = groups.get(key)!;
-      const pathData = this.getPathData(groupPrimitives);
-      const path = this.getPathElement(key, groupPrimitives[0].style);
-      path.setAttribute("d", pathData);
+    objects.forEach((primitives, index) => {
+      const groups = this.group(primitives, index);
 
-      if (!this.svgContainer.contains(path)) {
-        path.style.display = "";
-        this.svgContainer.appendChild(path);
+      for (const key of groups.keys()) {
+        const groupPrimitives = groups.get(key)!;
+        const pathData = this.getPathData(groupPrimitives);
+
+        const path = this.getPathElement(key, groupPrimitives[0].style);
+        path.setAttribute("d", pathData);
+
+        if (!this.svgContainer.contains(path)) {
+          path.style.display = "";
+          this.svgContainer.appendChild(path);
+        }
+
+        usedKeys.add(key);
       }
-
-      usedKeys.add(key);
-    }
-
+    });
     this.removeUnused(usedKeys);
   }
 
@@ -50,7 +56,7 @@ export class SvgRenderer {
     }
   }
 
-  private getPathElement(groupKey: string, style?: PrimitiveStyle): SVGPathElement {
+  private getPathElement(groupKey: string, style?: SvgPrimitiveStyle): SVGPathElement {
     if (this.pathMap.has(groupKey)) {
       return this.pathMap.get(groupKey)!;
     }
@@ -58,6 +64,7 @@ export class SvgRenderer {
     const path = document.createElementNS(svgNS, "path");
     path.id = groupKey;
     path.setAttribute("stroke-width", "1");
+    path.setAttribute("fill-rule", "evenodd");
 
     if (style) {
       Object.entries(style).forEach(([key, value]) => {
@@ -74,16 +81,18 @@ export class SvgRenderer {
     return path;
   }
 
-  private groupByStyle(primitives: Primitive[]) {
-    const groups = new Map<string, Primitive[]>();
+  private group(primitives: Renderable2[], index: number) {
+    const groups = new Map<string, Renderable2[]>();
 
     for (const prim of primitives) {
-      const styleKey = prim.style
+      let styleKey = prim.style
         ? Object.entries(prim.style)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => `${key}:${value}`)
             .join("|")
         : "default";
+
+      styleKey += index;
 
       if (!groups.has(styleKey)) {
         groups.set(styleKey, []);
@@ -94,7 +103,7 @@ export class SvgRenderer {
     return groups;
   }
 
-  private getPathData(primitives: Primitive[]): string {
+  private getPathData(primitives: Renderable2[]): string {
     return primitives
       .map((primitive) => {
         if (isPoly(primitive)) {
@@ -106,6 +115,7 @@ export class SvgRenderer {
           for (let i = 1; i < points.length; i++) {
             d += `L${points[i].x} ${points[i].y}`;
           }
+
           if (primitive.closed) {
             d += "Z";
           }
