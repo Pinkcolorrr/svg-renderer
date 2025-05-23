@@ -1,13 +1,13 @@
 import { Matrix4x4 } from "@/shared/matrix-type.ts";
-import { Vector3 } from "@/vector3";
+import { Vector4 } from "@/vector4";
 
 export class Camera {
   readonly aspect: number;
   readonly fov: number;
   readonly far: number;
   readonly near: number;
-  position = new Vector3(0, 0, 0);
-  lookAt = new Vector3(0, 0, -1);
+  position = new Vector4(0, 0, 0);
+  lookAt = new Vector4(0, 0, -1);
 
   constructor(fov: number, aspect: number, near: number, far: number) {
     this.aspect = aspect;
@@ -30,17 +30,17 @@ export class Camera {
   get viewMatrix(): Matrix4x4 {
     const { x: cx, y: cy, z: cz } = this.position;
     const { x: tx, y: ty, z: tz } = this.lookAt;
-    const up = new Vector3(0, 1, 0);
+    const up = new Vector4(0, 1, 0);
 
-    const zAxis = new Vector3(cx - tx, cy - ty, cz - tz).normalized;
+    const zAxis = new Vector4(cx - tx, cy - ty, cz - tz).normalized;
 
-    const xAxis = Vector3.vectorProduct(up, zAxis).normalized;
-    const yAxis = Vector3.vectorProduct(zAxis, xAxis);
+    const xAxis = Vector4.vectorProduct(up, zAxis).normalized;
+    const yAxis = Vector4.vectorProduct(zAxis, xAxis).normalized;
 
     return [
-      [xAxis.x, xAxis.y, xAxis.z, -Vector3.dotProduct(xAxis, this.position)],
-      [yAxis.x, yAxis.y, yAxis.z, -Vector3.dotProduct(yAxis, this.position)],
-      [zAxis.x, zAxis.y, zAxis.z, -Vector3.dotProduct(zAxis, this.position)],
+      [xAxis.x, xAxis.y, xAxis.z, -Vector4.dotProduct(xAxis, this.position)],
+      [yAxis.x, yAxis.y, yAxis.z, -Vector4.dotProduct(yAxis, this.position)],
+      [zAxis.x, zAxis.y, zAxis.z, -Vector4.dotProduct(zAxis, this.position)],
       [0, 0, 0, 1],
     ];
   }

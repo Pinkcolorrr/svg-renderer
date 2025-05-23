@@ -10,12 +10,12 @@ import {
   scaleMatrix,
   translationMatrix,
 } from "@/shared/model-matrix.ts";
-import { Vector3 } from "@/vector3";
+import { Vector4 } from "@/vector4";
 
 interface Transformation {
-  rotation: Vector3;
-  position: Vector3;
-  scale: Vector3;
+  rotation: Vector4;
+  position: Vector4;
+  scale: Vector4;
 }
 
 interface Params {
@@ -36,9 +36,9 @@ export class Mesh {
     this.indices = indices;
     this.styles = styles;
     this.transforms = {
-      rotation: new Vector3(transforms?.rotation?.x, transforms?.rotation?.y, transforms?.rotation?.z),
-      position: new Vector3(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),
-      scale: new Vector3(transforms?.scale?.x, transforms?.scale?.y, transforms?.scale?.z),
+      rotation: new Vector4(transforms?.rotation?.x, transforms?.rotation?.y, transforms?.rotation?.z),
+      position: new Vector4(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),
+      scale: new Vector4(transforms?.scale?.x, transforms?.scale?.y, transforms?.scale?.z),
     };
   }
 

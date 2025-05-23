@@ -1,0 +1,113 @@
+import { Camera } from "@/camera";
+import { Mesh } from "@/mesh";
+import { Triangle2 } from "@/primitives/triangle2.ts";
+import { Triangle3 } from "@/primitives/triangle3.ts";
+import { Vertex3 } from "@/primitives/vertex3.ts";
+import { PLANES } from "@/renderer/planes.ts";
+import { Matrix4x4 } from "@/shared/matrix-type.ts";
+import { pipe } from "@/shared/pipe.ts";
+import { vectorMatrixProduct } from "@/shared/vector-matrix-product.ts";
+import { Vector4 } from "@/vector4";
+
+type PseudoTri = [Vector4, Vector4, Vector4];
+
+type RenderReturnType = never[] | [Triangle2] | [Triangle2, Triangle2];
+
+export class RenderPipe {
+  private mesh: Mesh;
+  private camera: Camera;
+  private readonly height: number;
+  private readonly width: number;
+
+  constructor(mesh: Mesh, camera: Camera, width: number, height: number) {
+    this.mesh = mesh;
+    this.camera = camera;
+    this.height = height;
+    this.width = width;
+  }
+
+  apply(tri: Triangle3): RenderReturnType {
+    const styles = tri.styles;
+    const pseudoTri: PseudoTri = [Vector4.fromVertex(tri.p1), Vector4.fromVertex(tri.p2), Vector4.fromVertex(tri.p3)];
+
+    return pipe(
+      pseudoTri,
+      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.rotationMatrix),
+      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.scaleMatrix),
+      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.translationMatrix),
+      (tri) => this.pseudoTriMatrixProduct(tri, this.camera.viewMatrix),
+      (tri) => this.pseudoTriMatrixProduct(tri, this.camera.projectionMatrix),
+      (tri) => this.clip(tri),
+      (triangles) => triangles.map((tri) => this.normalize(tri)),
+      (triangles) => triangles.map((tri) => new Triangle3(tri[0], tri[1], tri[2], styles)),
+      (triangles) => triangles.filter((tri) => !tri.isClockwise),
+      (triangles) => triangles.map((tri) => this.toScreen(tri, this.width, this.height)) as RenderReturnType,
+    );
+  }
+
+  private clip(tri: PseudoTri): PseudoTri[] {
+    let triangles: PseudoTri[] = [tri];
+
+    for (const { isInside, intersect } of PLANES) {
+      triangles = triangles.flatMap((t) => this.clipAgainstPlane(t, isInside, intersect));
+    }
+
+    return triangles;
+  }
+
+  private normalize(tri: PseudoTri): PseudoTri {
+    const p1 = new Vector4(tri[0].x / tri[0].w, tri[0].y / tri[0].w, tri[0].z / tri[0].w);
+    const p2 = new Vector4(tri[1].x / tri[1].w, tri[1].y / tri[1].w, tri[1].z / tri[1].w);
+    const p3 = new Vector4(tri[2].x / tri[2].w, tri[2].y / tri[2].w, tri[2].z / tri[2].w);
+
+    return [p1, p2, p3];
+  }
+
+  private toScreen(tri: Triangle3, width: number, height: number) {
+    const p1 = new Vertex3(((tri.p1.x + 1) / 2) * width, ((1 - tri.p1.y) / 2) * height, tri.p1.z);
+    const p2 = new Vertex3(((tri.p2.x + 1) / 2) * width, ((1 - tri.p2.y) / 2) * height, tri.p2.z);
+    const p3 = new Vertex3(((tri.p3.x + 1) / 2) * width, ((1 - tri.p3.y) / 2) * height, tri.p3.z);
+
+    return new Triangle2(p1, p2, p3, tri.styles);
+  }
+
+  private pseudoTriMatrixProduct(vectors: PseudoTri, matrix: Matrix4x4): PseudoTri {
+    return [
+      vectorMatrixProduct(vectors[0], matrix),
+      vectorMatrixProduct(vectors[1], matrix),
+      vectorMatrixProduct(vectors[2], matrix),
+    ];
+  }
+
+  private clipAgainstPlane(
+    tri: PseudoTri,
+    isInside: (p: Vector4) => boolean,
+    intersect: (a: Vector4, b: Vector4) => Vector4,
+  ): PseudoTri[] {
+    const inside: Vector4[] = tri.filter(isInside);
+    const outside: Vector4[] = tri.filter((p) => !isInside(p));
+
+    if (inside.length === 0) return [];
+
+    if (inside.length === 3) return [tri];
+
+    if (inside.length === 1) {
+      const [i] = inside;
+      const [o1, o2] = outside;
+      return [[i, intersect(i, o1), intersect(i, o2)]];
+    }
+
+    if (inside.length === 2) {
+      const [i1, i2] = inside;
+      const [o] = outside;
+      const p1 = intersect(i1, o);
+      const p2 = intersect(i2, o);
+      return [
+        [i1, i2, p1],
+        [i2, p1, p2],
+      ];
+    }
+
+    return [];
+  }
+}

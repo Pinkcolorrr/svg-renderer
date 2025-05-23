@@ -1,9 +1,9 @@
-import { Vector3 } from "@/vector3";
+import { Vector4 } from "@/vector4";
 
 import { degToRad } from "./deg-to-rad.ts";
 import { Matrix4x4 } from "./matrix-type.ts";
 
-export function scaleMatrix(scale: Vector3): Matrix4x4 {
+export function scaleMatrix(scale: Vector4): Matrix4x4 {
   const { x: sx, y: sy, z: sz } = scale;
   return [
     [sx, 0, 0, 0],
@@ -13,7 +13,7 @@ export function scaleMatrix(scale: Vector3): Matrix4x4 {
   ];
 }
 
-export function translationMatrix(position: Vector3): Matrix4x4 {
+export function translationMatrix(position: Vector4): Matrix4x4 {
   const { x: tx, y: ty, z: tz } = position;
 
   return [

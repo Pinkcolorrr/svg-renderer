@@ -1,5 +1,5 @@
 import { Mesh } from "@/mesh";
-import { Vector3 } from "@/vector3";
+import { Vector4 } from "@/vector4";
 
 export const cube = new Mesh({
   vertices: [
@@ -28,11 +28,11 @@ export const cube = new Mesh({
   ],
   styles: {
     stroke: "gray",
-    fill: "#05052a",
+    fill: "black",
   },
   transforms: {
-    rotation: new Vector3(0, 0, 0),
-    position: new Vector3(0, 0, -200),
-    scale: new Vector3(20, 20, 20),
+    rotation: new Vector4(0, 0, 0),
+    position: new Vector4(0, 0, -20),
+    scale: new Vector4(3, 3, 3),
   },
 });
