@@ -9,7 +9,7 @@ const container = document.createElement("div");
 container.id = "renderer-container";
 document.body.appendChild(container);
 
-const renderer = new Renderer(container, window.innerHeight, window.innerWidth);
+const renderer = new Renderer(container, window.innerWidth, window.innerHeight);
 const camera = new Camera(50, window.innerWidth / window.innerHeight, 12, 3000);
 camera.position.y = 0;
 

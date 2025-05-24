@@ -8,8 +8,8 @@ export class Renderer {
   height: number;
   width: number;
 
-  constructor(containerRef: Element, height: number, width: number) {
-    this.renderer2D = new SvgRenderer(containerRef, height, width);
+  constructor(containerRef: Element, width: number, height: number) {
+    this.renderer2D = new SvgRenderer(containerRef, width, height);
     this.height = height;
     this.width = width;
   }

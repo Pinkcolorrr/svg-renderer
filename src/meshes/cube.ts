@@ -31,8 +31,7 @@ export const cube = new Mesh({
     fill: "black",
   },
   transforms: {
-    rotation: new Vector4(0, 0, 0),
-    position: new Vector4(0, 0, -20),
+    position: new Vector4(10, 0, -20),
     scale: new Vector4(3, 3, 3),
   },
 });

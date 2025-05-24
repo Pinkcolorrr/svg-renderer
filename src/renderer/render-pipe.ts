@@ -31,18 +31,26 @@ export class RenderPipe {
     const pseudoTri: PseudoTri = [Vector4.fromVertex(tri.p1), Vector4.fromVertex(tri.p2), Vector4.fromVertex(tri.p3)];
 
     return pipe(
-      pseudoTri,
-      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.rotationMatrix),
-      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.scaleMatrix),
-      (tri) => this.pseudoTriMatrixProduct(tri, this.mesh.translationMatrix),
-      (tri) => this.pseudoTriMatrixProduct(tri, this.camera.viewMatrix),
-      (tri) => this.pseudoTriMatrixProduct(tri, this.camera.projectionMatrix),
-      (tri) => this.clip(tri),
+      [pseudoTri],
+      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.rotationMatrix)),
+      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.scaleMatrix)),
+      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.translationMatrix)),
+      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.viewMatrix)),
+      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.projectionMatrix)),
+      (triangles) => triangles.map((tri) => this.backFaceCulling(tri)).filter(Boolean),
+      (triangles) => triangles.flatMap((tri) => this.clip(tri!)),
       (triangles) => triangles.map((tri) => this.normalize(tri)),
       (triangles) => triangles.map((tri) => new Triangle3(tri[0], tri[1], tri[2], styles)),
-      (triangles) => triangles.filter((tri) => !tri.isClockwise),
       (triangles) => triangles.map((tri) => this.toScreen(tri, this.width, this.height)) as RenderReturnType,
     );
+  }
+
+  private backFaceCulling(pseudoTri: PseudoTri): PseudoTri | null {
+    if (Triangle3.isBackFacing(pseudoTri)) {
+      return null;
+    }
+
+    return pseudoTri;
   }
 
   private clip(tri: PseudoTri): PseudoTri[] {
@@ -56,9 +64,9 @@ export class RenderPipe {
   }
 
   private normalize(tri: PseudoTri): PseudoTri {
-    const p1 = new Vector4(tri[0].x / tri[0].w, tri[0].y / tri[0].w, tri[0].z / tri[0].w);
-    const p2 = new Vector4(tri[1].x / tri[1].w, tri[1].y / tri[1].w, tri[1].z / tri[1].w);
-    const p3 = new Vector4(tri[2].x / tri[2].w, tri[2].y / tri[2].w, tri[2].z / tri[2].w);
+    const p1 = new Vector4(tri[0].x / tri[0].w, tri[0].y / tri[0].w, tri[0].z / tri[0].w, tri[0].w);
+    const p2 = new Vector4(tri[1].x / tri[1].w, tri[1].y / tri[1].w, tri[1].z / tri[1].w, tri[0].w);
+    const p3 = new Vector4(tri[2].x / tri[2].w, tri[2].y / tri[2].w, tri[2].z / tri[2].w, tri[0].w);
 
     return [p1, p2, p3];
   }
@@ -102,6 +110,7 @@ export class RenderPipe {
       const [o] = outside;
       const p1 = intersect(i1, o);
       const p2 = intersect(i2, o);
+
       return [
         [i1, i2, p1],
         [i2, p1, p2],

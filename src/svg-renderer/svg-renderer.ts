@@ -9,12 +9,12 @@ export class SvgRenderer {
   private readonly svgContainer: SVGSVGElement;
   private readonly pathMap = new Map<string, SVGPathElement>();
 
-  constructor(containerRef: Element, height: number, width: number) {
+  constructor(containerRef: Element, width: number, height: number) {
     this.svgContainer = document.createElementNS(svgNS, "svg");
-    this.init(containerRef, height, width);
+    this.init(containerRef, width, height);
   }
 
-  private init(containerRef: Element, height: number, width: number) {
+  private init(containerRef: Element, width: number, height: number) {
     this.svgContainer.setAttribute("id", "svg-container");
     this.svgContainer.setAttribute("width", `${width}`);
     this.svgContainer.setAttribute("height", `${height}`);
@@ -40,7 +40,6 @@ export class SvgRenderer {
           path.style.display = "";
           this.svgContainer.appendChild(path);
         }
-
         usedKeys.add(key);
       }
     });
@@ -64,7 +63,7 @@ export class SvgRenderer {
     const path = document.createElementNS(svgNS, "path");
     path.id = groupKey;
     path.setAttribute("stroke-width", "1");
-    path.setAttribute("fill-rule", "evenodd");
+    path.setAttribute("fill-rule", "nonzero");
 
     if (style) {
       Object.entries(style).forEach(([key, value]) => {
