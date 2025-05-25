@@ -5,74 +5,76 @@ import { SvgPrimitiveStyle } from "@/primitives/svg-primitive-style.ts";
 
 const svgNS = "http://www.w3.org/2000/svg";
 
+interface DomRenderableObject {
+  path: SVGPathElement;
+  svg: SVGSVGElement;
+}
+
 export class SvgRenderer {
-  private readonly svgContainer: SVGSVGElement;
   private readonly container: HTMLDivElement = document.createElement("div");
-  private readonly pathMap = new Map<string, SVGPathElement>();
+  private readonly width: number;
+  private readonly height: number;
   private prevRender = "";
 
   constructor(containerRef: Element, width: number, height: number) {
-    this.svgContainer = document.createElementNS(svgNS, "svg");
     this.init(containerRef, width, height);
+    this.width = width;
+    this.height = height;
   }
 
   private init(containerRef: Element, width: number, height: number) {
-    this.svgContainer.setAttribute("id", "svg-container");
-    this.svgContainer.setAttribute("width", `${width}`);
-    this.svgContainer.setAttribute("height", `${height}`);
-    this.svgContainer.setAttribute("style", "position: absolute; top: 0; left: 0;");
-
     this.container.setAttribute("id", "svg-renderer-container");
-    this.container.style.position = "relative";
-    containerRef.appendChild(this.svgContainer);
+    this.container.setAttribute("width", `${width}`);
+    this.container.setAttribute("height", `${height}`);
+    this.container.setAttribute("style", "position: absolute; top: 0; left: 0;");
+
+    containerRef.appendChild(this.container);
   }
 
   render(objects: Renderable2[][]) {
     let currRender = "";
-    const pathsToRender: SVGPathElement[] = [];
+    const objectsToRender: DomRenderableObject[] = [];
 
-    objects.forEach((object, index) => {
-      const groups = this.group(object, index);
+    objects.forEach((object) => {
+      const styleGroups = this.group(object);
+      const svg = this.getSvgElement(object[0]?.data?.id);
 
-      for (const key of groups.keys()) {
-        const groupPrimitives = groups.get(key)!;
+      for (const key of styleGroups.keys()) {
+        const groupPrimitives = styleGroups.get(key)!;
         const pathData = this.getPathData(groupPrimitives);
 
         const path = this.getPathElement(key, groupPrimitives[0].style);
         path.setAttribute("d", pathData);
-        path.setAttribute("id", object[0].data?.id);
 
         currRender += key + pathData;
-        pathsToRender.push(path);
+        objectsToRender.push({ svg, path });
       }
     });
 
     if (currRender !== this.prevRender) {
       this.prevRender = currRender;
-      this.applyChanges(pathsToRender);
+      this.applyChanges(objectsToRender);
     }
   }
 
-  private applyChanges(paths: SVGPathElement[]) {
-    this.svgContainer.innerHTML = "";
-    paths.forEach((path) => {
-      this.svgContainer.appendChild(path);
+  private applyChanges(objects: DomRenderableObject[]) {
+    this.container.innerHTML = "";
+    objects.forEach((object) => {
+      object.svg.appendChild(object.path);
+      this.container.appendChild(object.svg);
     });
   }
 
-  private getSvgElement() {
+  private getSvgElement(id: number) {
     const svgContainer = document.createElementNS(svgNS, "svg");
-    svgContainer.setAttribute("id", "svg-container");
-    svgContainer.setAttribute("width", `${1000}`);
-    svgContainer.setAttribute("height", `${1000}`);
+    svgContainer.setAttribute("id", `${id}`);
+    svgContainer.setAttribute("width", `${this.width}`);
+    svgContainer.setAttribute("height", `${this.height}`);
     svgContainer.setAttribute("style", "position: absolute; top: 0; left: 0;");
+    return svgContainer;
   }
 
   private getPathElement(groupKey: string, style?: SvgPrimitiveStyle): SVGPathElement {
-    if (this.pathMap.has(groupKey)) {
-      return this.pathMap.get(groupKey)!;
-    }
-
     const path = document.createElementNS(svgNS, "path");
     path.id = groupKey;
     path.setAttribute("stroke-width", "1");
@@ -89,27 +91,26 @@ export class SvgRenderer {
       });
     }
 
-    this.pathMap.set(groupKey, path);
     return path;
   }
 
-  private group(primitives: Renderable2[], index: number) {
+  private group(primitives: Renderable2[]) {
     const groups = new Map<string, Renderable2[]>();
 
     for (const prim of primitives) {
-      let styleKey = prim.style
+      let key = prim.style
         ? Object.entries(prim.style)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => `${key}:${value}`)
             .join("|")
         : "default";
 
-      styleKey += index;
+      key += primitives[0]?.data?.id;
 
-      if (!groups.has(styleKey)) {
-        groups.set(styleKey, []);
+      if (!groups.has(key)) {
+        groups.set(key, []);
       }
-      groups.get(styleKey)!.push(prim);
+      groups.get(key)!.push(prim);
     }
 
     return groups;
