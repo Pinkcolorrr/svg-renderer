@@ -1,6 +1,7 @@
 import { Camera } from "@/camera";
 import { RenderPipe } from "@/renderer/render-pipe.ts";
 import { Scene } from "@/scene";
+import { findVertexDistance } from "@/shared/vertex-distance.ts";
 import { SvgRenderer } from "@/svg-renderer";
 
 export class Renderer {
@@ -16,11 +17,16 @@ export class Renderer {
 
   render(scene: Scene, camera: Camera) {
     const objects = [...scene.objects];
-    objects.sort((a, b) => Math.abs(b.transforms.position.z) - Math.abs(a.transforms.position.z));
+    objects.sort((a, b) => {
+      const aToCamera = findVertexDistance(a.transforms.position, camera.position);
+      const bToCamera = findVertexDistance(b.transforms.position, camera.position);
+
+      return aToCamera > bToCamera ? -1 : 1;
+    });
 
     const projected = objects.map((mesh) => {
       const renderPipe = new RenderPipe(mesh, camera, this.width, this.height);
-      return mesh.triangles.map((triangle) => renderPipe.apply(triangle)).flat();
+      return mesh.triangles.flatMap((triangle) => renderPipe.apply(triangle));
     });
 
     this.renderer2D.render(projected);

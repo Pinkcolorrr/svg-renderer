@@ -18,20 +18,20 @@ const MOUSE_SENSITIVITY = 0.02;
 export class MouseController {
   static onWheel<T extends (event: MouseWheelEvent<WheelEvent>) => void>(fn: T) {
     let lastTime = new Date().getTime();
-    let smoothedSpeed = 0;
+    let smoothSpeed = 0;
     const alpha = 0.2;
 
     const handler = (e: WheelEvent) => {
       const now = Date.now();
-      const timeDiff = now - lastTime;
+      const timeDiff = Math.max(now - lastTime, 1);
       lastTime = now;
       const delta = e.deltaY;
       const rawSpeed = Math.abs(delta / timeDiff);
-      smoothedSpeed = smoothedSpeed * (1 - alpha) + rawSpeed * alpha;
+      smoothSpeed = smoothSpeed * (1 - alpha) + rawSpeed * alpha;
 
       fn({
         event: e,
-        smoothSpeed: 10,
+        smoothSpeed,
         rawSpeed,
         dir: delta > 0 ? "down" : "up",
       });

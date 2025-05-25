@@ -1,6 +1,7 @@
 import { SvgPrimitiveStyle } from "@/primitives/svg-primitive-style.ts";
 import { Triangle3 } from "@/primitives/triangle3.ts";
 import { Vertex3 } from "@/primitives/vertex3.ts";
+import { Id } from "@/shared/id-factory.ts";
 import { matrixProduct } from "@/shared/matrix-product.ts";
 import { Matrix4x4 } from "@/shared/matrix-type.ts";
 import {
@@ -23,6 +24,7 @@ interface Params {
   indices: [number, number, number][];
   styles?: SvgPrimitiveStyle;
   transforms?: Partial<Transformation>;
+  name?: string;
 }
 
 export class Mesh {
@@ -30,11 +32,14 @@ export class Mesh {
   indices: [number, number, number][];
   styles?: SvgPrimitiveStyle;
   transforms: Transformation;
+  name?: string;
+  readonly id = Id.get();
 
-  constructor({ vertices, indices, styles, transforms }: Params) {
+  constructor({ vertices, indices, styles, transforms, name }: Params) {
     this.vertices = vertices;
     this.indices = indices;
     this.styles = styles;
+    this.name = name;
     this.transforms = {
       rotation: new Vector4(transforms?.rotation?.x, transforms?.rotation?.y, transforms?.rotation?.z),
       position: new Vector4(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),

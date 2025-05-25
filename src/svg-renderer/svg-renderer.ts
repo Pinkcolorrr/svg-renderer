@@ -7,7 +7,9 @@ const svgNS = "http://www.w3.org/2000/svg";
 
 export class SvgRenderer {
   private readonly svgContainer: SVGSVGElement;
+  private readonly container: HTMLDivElement = document.createElement("div");
   private readonly pathMap = new Map<string, SVGPathElement>();
+  private prevRender = "";
 
   constructor(containerRef: Element, width: number, height: number) {
     this.svgContainer = document.createElementNS(svgNS, "svg");
@@ -20,14 +22,17 @@ export class SvgRenderer {
     this.svgContainer.setAttribute("height", `${height}`);
     this.svgContainer.setAttribute("style", "position: absolute; top: 0; left: 0;");
 
+    this.container.setAttribute("id", "svg-renderer-container");
+    this.container.style.position = "relative";
     containerRef.appendChild(this.svgContainer);
   }
 
   render(objects: Renderable2[][]) {
-    const usedKeys = new Set<string>();
+    let currRender = "";
+    const pathsToRender: SVGPathElement[] = [];
 
-    objects.forEach((primitives, index) => {
-      const groups = this.group(primitives, index);
+    objects.forEach((object, index) => {
+      const groups = this.group(object, index);
 
       for (const key of groups.keys()) {
         const groupPrimitives = groups.get(key)!;
@@ -35,24 +40,32 @@ export class SvgRenderer {
 
         const path = this.getPathElement(key, groupPrimitives[0].style);
         path.setAttribute("d", pathData);
+        path.setAttribute("id", object[0].data?.id);
 
-        if (!this.svgContainer.contains(path)) {
-          path.style.display = "";
-          this.svgContainer.appendChild(path);
-        }
-        usedKeys.add(key);
+        currRender += key + pathData;
+        pathsToRender.push(path);
       }
     });
-    this.removeUnused(usedKeys);
+
+    if (currRender !== this.prevRender) {
+      this.prevRender = currRender;
+      this.applyChanges(pathsToRender);
+    }
   }
 
-  private removeUnused(usedKeys: Set<string>) {
-    for (const [key, path] of this.pathMap.entries()) {
-      if (!usedKeys.has(key)) {
-        this.svgContainer.removeChild(path);
-        this.pathMap.delete(key);
-      }
-    }
+  private applyChanges(paths: SVGPathElement[]) {
+    this.svgContainer.innerHTML = "";
+    paths.forEach((path) => {
+      this.svgContainer.appendChild(path);
+    });
+  }
+
+  private getSvgElement() {
+    const svgContainer = document.createElementNS(svgNS, "svg");
+    svgContainer.setAttribute("id", "svg-container");
+    svgContainer.setAttribute("width", `${1000}`);
+    svgContainer.setAttribute("height", `${1000}`);
+    svgContainer.setAttribute("style", "position: absolute; top: 0; left: 0;");
   }
 
   private getPathElement(groupKey: string, style?: SvgPrimitiveStyle): SVGPathElement {
