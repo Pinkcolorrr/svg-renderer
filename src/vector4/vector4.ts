@@ -18,6 +18,9 @@ export class Vector4 {
   }
 
   get normalized() {
+    if (this.module === 0) {
+      return new Vector4(0, 0, 0, this.w); // или new Vector4(), если w не важен
+    }
     return new Vector4(this.x / this.module, this.y / this.module, this.z / this.module);
   }
 
@@ -26,22 +29,22 @@ export class Vector4 {
   }
 
   static sum(v1: Vector4, v2: Vector4) {
-    return new Vector4(v1.x + v2.x, v1.y + v2.y, v2.z + v2.z);
+    return new Vector4(v1.x + v2.x, v1.y + v2.y, v1.z + v2.z);
   }
 
   static subtract(v1: Vector4, v2: Vector4) {
-    return new Vector4(v1.x - v2.x, v1.y - v2.y, v2.z - v2.z);
+    return new Vector4(v1.x - v2.x, v1.y - v2.y, v1.z - v2.z);
   }
 
-  static numberProduct(v: Vector4, num: number) {
+  static scalarProduct(v: Vector4, num: number) {
     return new Vector4(v.x * num, v.y * num, v.z * num);
   }
 
-  static dotProduct(v1: Vector4, v2: Vector4) {
+  static dot(v1: Vector4, v2: Vector4) {
     return v1.x * v2.x + v1.y * v2.y + v2.z * v1.z;
   }
 
-  static vectorProduct(v1: Vector4, v2: Vector4) {
+  static cross(v1: Vector4, v2: Vector4) {
     return new Vector4(v1.y * v2.z - v1.z * v2.y, v1.z * v2.x - v1.x * v2.z, v1.x * v2.y - v1.y * v2.x);
   }
 }

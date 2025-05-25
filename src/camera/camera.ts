@@ -7,13 +7,19 @@ export class Camera {
   readonly far: number;
   readonly near: number;
   position = new Vector4(0, 0, 0);
-  lookAt = new Vector4(0, 0, -1);
+  lookAt = new Vector4(0, 0, 0);
 
   constructor(fov: number, aspect: number, near: number, far: number) {
     this.aspect = aspect;
     this.fov = fov;
     this.far = far;
     this.near = near;
+  }
+
+  setPosition(x: number, y: number, z: number) {
+    this.position.x = x;
+    this.position.y = y;
+    this.position.z = z;
   }
 
   get projectionMatrix(): Matrix4x4 {
@@ -34,13 +40,13 @@ export class Camera {
 
     const zAxis = new Vector4(cx - tx, cy - ty, cz - tz).normalized;
 
-    const xAxis = Vector4.vectorProduct(up, zAxis).normalized;
-    const yAxis = Vector4.vectorProduct(zAxis, xAxis).normalized;
+    const xAxis = Vector4.cross(up, zAxis).normalized;
+    const yAxis = Vector4.cross(zAxis, xAxis).normalized;
 
     return [
-      [xAxis.x, xAxis.y, xAxis.z, -Vector4.dotProduct(xAxis, this.position)],
-      [yAxis.x, yAxis.y, yAxis.z, -Vector4.dotProduct(yAxis, this.position)],
-      [zAxis.x, zAxis.y, zAxis.z, -Vector4.dotProduct(zAxis, this.position)],
+      [xAxis.x, xAxis.y, xAxis.z, -Vector4.dot(xAxis, this.position)],
+      [yAxis.x, yAxis.y, yAxis.z, -Vector4.dot(yAxis, this.position)],
+      [zAxis.x, zAxis.y, zAxis.z, -Vector4.dot(zAxis, this.position)],
       [0, 0, 0, 1],
     ];
   }

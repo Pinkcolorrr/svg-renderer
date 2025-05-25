@@ -1,25 +1,46 @@
 import "./index.css";
 
 import { Camera } from "@/camera";
+import { CameraController } from "@/camera/camera-controller.ts";
+import { Mesh } from "@/mesh";
 import { cube } from "@/meshes/cube.ts";
 import { Renderer } from "@/renderer";
 import { Scene } from "@/scene";
+import { Vector4 } from "@/vector4";
 
 const container = document.createElement("div");
 container.id = "renderer-container";
 document.body.appendChild(container);
 
 const renderer = new Renderer(container, window.innerWidth, window.innerHeight);
-const camera = new Camera(50, window.innerWidth / window.innerHeight, 12, 3000);
-camera.position.y = 0;
+const camera = new Camera(50, window.innerWidth / window.innerHeight, 0.1, 3000);
 
+camera.setPosition(0, 0, -5);
+
+new CameraController(camera);
 const scene = new Scene();
 
 scene.add(cube);
 
+export const tri = new Mesh({
+  vertices: [
+    { x: -1, y: -1, z: 1 },
+    { x: 1, y: -1, z: 1 },
+    { x: 1, y: 1, z: 1 },
+  ],
+  indices: [[0, 1, 2]],
+  styles: {
+    stroke: "gray",
+  },
+  transforms: {
+    position: new Vector4(0, 0, -30),
+    scale: new Vector4(3, 3, 3),
+  },
+});
+
+// scene.add(tri);
+
 renderer.render(scene, camera);
 renderer.setAnimationLoop(() => {
-  cube.transforms.rotation.y += 1;
-  cube.transforms.rotation.x += 1;
   renderer.render(scene, camera);
 });

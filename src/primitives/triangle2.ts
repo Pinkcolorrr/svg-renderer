@@ -13,4 +13,11 @@ export class Triangle2 extends Poly2 {
     const cross = (p2.x - p1.x) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.x - p1.x);
     return cross < 0;
   }
+
+  get area() {
+    const p1 = this.points[0];
+    const p2 = this.points[1];
+    const p3 = this.points[2];
+    return Math.abs(p1.x * (p2.y - p3.y) + p2.x * (p3.y - p1.y) + p3.x * (p1.y - p2.y)) / 2;
+  }
 }

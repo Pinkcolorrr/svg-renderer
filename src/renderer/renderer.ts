@@ -18,7 +18,7 @@ export class Renderer {
     const objects = [...scene.objects];
     objects.sort((a, b) => Math.abs(b.transforms.position.z) - Math.abs(a.transforms.position.z));
 
-    const projected = scene.objects.map((mesh) => {
+    const projected = objects.map((mesh) => {
       const renderPipe = new RenderPipe(mesh, camera, this.width, this.height);
       return mesh.triangles.map((triangle) => renderPipe.apply(triangle)).flat();
     });
