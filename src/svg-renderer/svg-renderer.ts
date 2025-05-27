@@ -43,7 +43,7 @@ export class SvgRenderer {
         const groupPrimitives = styleGroups.get(key)!;
         const pathData = this.getPathData(groupPrimitives);
 
-        const path = this.getPathElement(key, groupPrimitives[0].style);
+        const path = this.getPathElement(key, groupPrimitives[0].styles);
         path.setAttribute("d", pathData);
 
         currRender += key + pathData;
@@ -98,8 +98,8 @@ export class SvgRenderer {
     const groups = new Map<string, Renderable2[]>();
 
     for (const prim of primitives) {
-      let key = prim.style
-        ? Object.entries(prim.style)
+      let key = prim.styles
+        ? Object.entries(prim.styles)
             .sort(([a], [b]) => a.localeCompare(b))
             .map(([key, value]) => `${key}:${value}`)
             .join("|")

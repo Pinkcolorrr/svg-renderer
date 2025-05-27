@@ -13,7 +13,7 @@ export class Circle2<T = unknown> extends Renderable2<T> {
 
     this.pos = pos;
     this.r = r;
-    this.style = styles;
+    this.styles = styles;
     this.data = data;
   }
 }

@@ -13,7 +13,7 @@ export class Poly2<T = unknown> extends Renderable2<T> {
 
     this.points = points;
     this.closed = closed;
-    this.style = styles;
+    this.styles = styles;
     this.data = data;
   }
 }

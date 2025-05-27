@@ -2,6 +2,7 @@ import "./index.css";
 
 import { Camera } from "@/camera";
 import { CameraController } from "@/camera/camera-controller.ts";
+import { DirectionLight } from "@/light/directionLight.ts";
 import { Mesh } from "@/mesh";
 import { cube, cube2, cube3, cube4, cube5, cube6, cube7 } from "@/meshes/cube.ts";
 import { Renderer } from "@/renderer";
@@ -19,7 +20,9 @@ camera.setPosition(0, 0, -20);
 
 new CameraController(camera);
 const scene = new Scene();
+const dirLight = new DirectionLight();
 
+scene.add(dirLight);
 scene.add(cube);
 scene.add(cube2);
 scene.add(cube3);
