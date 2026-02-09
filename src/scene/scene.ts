@@ -1,19 +1,20 @@
-import { DirectionLight } from "@/light/directionLight.ts";
 import { Mesh } from "@/mesh";
+import { Object3 } from "@/object3";
+
+export type SceneObject = Mesh | Object3;
 
 export class Scene {
   private _objects: Mesh[] = [];
-  private _lights: DirectionLight[] = [];
 
   constructor() {}
 
-  add<T extends Mesh | DirectionLight>(obj: T): void {
+  add<T extends SceneObject>(obj: T): void {
     if (obj instanceof Mesh) {
       this._objects.push(obj);
     }
 
-    if (obj instanceof DirectionLight) {
-      this._lights.push(obj);
+    if (obj instanceof Object3) {
+      obj.getMesh().then((mesh) => this._objects.push(mesh));
     }
   }
 
@@ -23,10 +24,6 @@ export class Scene {
 
   get objects(): Mesh[] {
     return this._objects;
-  }
-
-  get lights(): DirectionLight[] {
-    return this._lights;
   }
 
   clear(): void {

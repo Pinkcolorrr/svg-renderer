@@ -83,6 +83,12 @@ export class SvgRenderer {
     if (style) {
       Object.entries(style).forEach(([key, value]) => {
         try {
+          if (key === "brightness") {
+            let style = path.getAttribute("styles") ?? "";
+            style += `filter: brightness(${value});`;
+            path.setAttribute("style", style);
+          }
+
           path.setAttribute(key, value);
         } catch (err) {
           console.error(err);

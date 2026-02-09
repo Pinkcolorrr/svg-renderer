@@ -27,7 +27,7 @@ export class KeyboardController {
 
     return () => {
       window.removeEventListener("keydown", downHandler);
-      window.removeEventListener("keydown", upHandler);
+      window.removeEventListener("keyup", upHandler);
     };
   }
 }

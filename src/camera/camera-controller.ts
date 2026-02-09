@@ -137,7 +137,7 @@ export class CameraController {
   private getOptions(options: Partial<CameraControllerOptions>): CameraControllerOptions {
     return {
       speed: options.speed ?? CAMERA_CONTROL_DEFAULT_OPTIONS.speed,
-      allowKeyboardControl: options.allowKeyboardControl ?? CAMERA_CONTROL_DEFAULT_OPTIONS.allowMouseControl,
+      allowKeyboardControl: options.allowKeyboardControl ?? CAMERA_CONTROL_DEFAULT_OPTIONS.allowKeyboardControl,
       allowMouseControl: options.allowMouseControl ?? CAMERA_CONTROL_DEFAULT_OPTIONS.allowMouseControl,
       rotationSpeed: options.rotationSpeed ?? CAMERA_CONTROL_DEFAULT_OPTIONS.rotationSpeed,
     };

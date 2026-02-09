@@ -1,8 +1,11 @@
 import { Camera } from "@/camera";
+import { Mesh } from "@/mesh";
 import { RenderPipe } from "@/renderer/render-pipe.ts";
 import { Scene } from "@/scene";
+import { vectorMatrixProduct } from "@/shared/vector-matrix-product.ts";
 import { findVertexDistance } from "@/shared/vertex-distance.ts";
 import { SvgRenderer } from "@/svg-renderer";
+import { Vector4 } from "@/vector4";
 
 export class Renderer {
   readonly renderer2D: SvgRenderer;
@@ -18,8 +21,11 @@ export class Renderer {
   render(scene: Scene, camera: Camera) {
     const objects = [...scene.objects];
     objects.sort((a, b) => {
-      const aToCamera = findVertexDistance(a.transforms.position, camera.position);
-      const bToCamera = findVertexDistance(b.transforms.position, camera.position);
+      const aCentroid = this.getMeshWorldCentroid(a);
+      const bCentroid = this.getMeshWorldCentroid(b);
+
+      const aToCamera = findVertexDistance(aCentroid, camera.position);
+      const bToCamera = findVertexDistance(bCentroid, camera.position);
 
       return aToCamera > bToCamera ? -1 : 1;
     });
@@ -36,5 +42,38 @@ export class Renderer {
     setInterval(() => {
       fn();
     }, 44);
+  }
+
+  private getMeshWorldCentroid(mesh: Mesh): { x: number; y: number; z: number } {
+    if (!mesh.triangles || mesh.triangles.length === 0) {
+      if ((mesh as any).transforms?.position) {
+        return (mesh as any).transforms.position;
+      }
+      return { x: 0, y: 0, z: 0 };
+    }
+
+    let sumX = 0;
+    let sumY = 0;
+    let sumZ = 0;
+    let count = 0;
+
+    for (const tri of mesh.triangles) {
+      const verts = [tri.p1, tri.p2, tri.p3];
+      for (const v of verts) {
+        sumX += (v as any).x;
+        sumY += (v as any).y;
+        sumZ += (v as any).z;
+        count++;
+      }
+    }
+
+    const centroid = { x: sumX / count, y: sumY / count, z: sumZ / count };
+
+    const v = Vector4.fromVertex(centroid);
+    const vRot = vectorMatrixProduct(v, (mesh as any).rotationMatrix);
+    const vScale = vectorMatrixProduct(vRot, (mesh as any).scaleMatrix);
+    const vWorld = vectorMatrixProduct(vScale, (mesh as any).translationMatrix);
+
+    return { x: vWorld.x / vWorld.w, y: vWorld.y / vWorld.w, z: vWorld.z / vWorld.w };
   }
 }

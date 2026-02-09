@@ -17,9 +17,13 @@ export class Vector4 {
     return Math.sqrt(this.x * this.x + this.y * this.y + this.z * this.z);
   }
 
+  get negate() {
+    return new Vector4(-this.x, -this.y, -this.z, -this.w);
+  }
+
   get normalized() {
     if (this.module === 0) {
-      return new Vector4(0, 0, 0, this.w); // или new Vector4(), если w не важен
+      return new Vector4(0, 0, 0, this.w);
     }
     return new Vector4(this.x / this.module, this.y / this.module, this.z / this.module);
   }

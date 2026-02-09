@@ -1,7 +1,8 @@
 export interface SvgPrimitiveStyle {
   fill?: string;
-  fillOpacity?: number | string;
+  "fill-opacity"?: number | string;
   opacity?: number | string;
   stroke?: string;
-  strokeOpacity?: number | string;
+  "stroke-opacity"?: number | string;
+  brightness?: number;
 }

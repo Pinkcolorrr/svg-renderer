@@ -2,7 +2,6 @@ import { Camera } from "@/camera";
 import { Mesh } from "@/mesh";
 import { Triangle2 } from "@/primitives/triangle2.ts";
 import { Triangle3 } from "@/primitives/triangle3.ts";
-import { Vertex2 } from "@/primitives/vertex2.ts";
 import { Vertex3 } from "@/primitives/vertex3.ts";
 import { PLANES } from "@/renderer/planes.ts";
 import { Matrix4x4 } from "@/shared/matrix-type.ts";
@@ -26,7 +25,7 @@ export class RenderPipe {
   }
 
   apply(tri: Triangle3): Triangle2[] {
-    const styles = tri.styles;
+    const styles = { ...tri.styles };
     const pseudoTri: PseudoTri = [Vector4.fromVertex(tri.p1), Vector4.fromVertex(tri.p2), Vector4.fromVertex(tri.p3)];
 
     return pipe(
@@ -41,66 +40,11 @@ export class RenderPipe {
       (triangles) => triangles.map((tri) => this.normalize(tri)),
       (triangles) => triangles.map((tri) => new Triangle3(tri[0], tri[1], tri[2], styles)),
       (triangles) => triangles.map((tri) => this.toScreen(tri, this.width, this.height)),
-      (triangles) => triangles.flatMap((tri) => this.tessellation(tri)),
-      (triangles) => triangles.map((tri) => this.applyLight(tri)),
     );
   }
 
-  private applyLight(tri: Triangle2) {
-    return tri;
-  }
-
-  private tessellation(tri: Triangle2): Triangle2[] {
-    if (tri.area > 1000) {
-      return this.subdivideTriangleGrid(tri, 5).flatMap((tri) => this.tessellation(tri));
-    }
-
-    return [tri];
-  }
-
-  private subdivideTriangleGrid(tri: Triangle2, divisions: number): Triangle2[] {
-    const [A, B, C] = tri.points;
-    const result: Triangle2[] = [];
-
-    for (let i = 0; i < divisions; i++) {
-      for (let j = 0; j < divisions - i; j++) {
-        const a = i / divisions;
-        const b = j / divisions;
-        const c = 1 - a - b;
-
-        const a1 = (i + 1) / divisions;
-        const b1 = j / divisions;
-        const c1 = 1 - a1 - b1;
-
-        const a2 = i / divisions;
-        const b2 = (j + 1) / divisions;
-        const c2 = 1 - a2 - b2;
-
-        const a3 = (i + 1) / divisions;
-        const b3 = (j + 1) / divisions;
-        const c3 = 1 - a3 - b3;
-
-        const p0 = this.barycentricLerp(A, B, C, a, b, c);
-        const p1 = this.barycentricLerp(A, B, C, a1, b1, c1);
-        const p2 = this.barycentricLerp(A, B, C, a2, b2, c2);
-        const p3 = this.barycentricLerp(A, B, C, a3, b3, c3);
-
-        result.push(new Triangle2(p0, p1, p2, tri.styles, tri.data));
-        if (i + j + 1 < divisions) {
-          result.push(new Triangle2(p1, p3, p2, tri.styles, tri.data));
-        }
-      }
-    }
-
-    return result;
-  }
-
-  private barycentricLerp(A: Vertex2, B: Vertex2, C: Vertex2, x: number, y: number, z: number): Vertex2 {
-    return new Vertex2(x * A.x + y * B.x + z * C.x, x * A.y + y * B.y + z * C.y);
-  }
-
   private backFaceCulling(pseudoTri: PseudoTri): PseudoTri | null {
-    if (Triangle3.isBackFacing(pseudoTri)) {
+    if (!this.mesh.bothSides && Triangle3.isBackFacing(pseudoTri)) {
       return null;
     }
 
@@ -146,6 +90,7 @@ export class RenderPipe {
     isInside: (p: Vector4) => boolean,
     intersect: (a: Vector4, b: Vector4) => Vector4,
   ): PseudoTri[] {
+    const referenceWinding = this.getWinding(tri);
     const inside: Vector4[] = tri.filter(isInside);
     const outside: Vector4[] = tri.filter((p) => !isInside(p));
 
@@ -156,7 +101,7 @@ export class RenderPipe {
     if (inside.length === 1) {
       const [i] = inside;
       const [o1, o2] = outside;
-      return [[i, intersect(i, o1), intersect(i, o2)]];
+      return [this.matchWinding([i, intersect(i, o1), intersect(i, o2)], referenceWinding)];
     }
 
     if (inside.length === 2) {
@@ -165,12 +110,78 @@ export class RenderPipe {
       const p1 = intersect(i1, o);
       const p2 = intersect(i2, o);
 
-      return [
-        [i1, i2, p1],
-        [i2, p1, p2],
-      ];
+      return [this.matchWinding([i1, i2, p1], referenceWinding), this.matchWinding([i2, p1, p2], referenceWinding)];
     }
 
     return [];
+  }
+
+  private getWinding(tri: PseudoTri): number {
+    const [a, b, c] = tri;
+    const ax = a.x / a.w;
+    const ay = a.y / a.w;
+    const bx = b.x / b.w;
+    const by = b.y / b.w;
+    const cx = c.x / c.w;
+    const cy = c.y / c.w;
+
+    return (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+  }
+
+  private matchWinding(tri: PseudoTri, referenceWinding: number): PseudoTri {
+    const winding = this.getWinding(tri);
+    if (!referenceWinding || !winding) {
+      return tri;
+    }
+
+    return Math.sign(winding) === Math.sign(referenceWinding) ? tri : [tri[0], tri[2], tri[1]];
+  }
+
+  private tessellation(tri: Triangle3): Triangle3[] {
+    if (tri.area > 0.02) {
+      return this.subdivideTriangleGrid(tri, 5).flatMap((tri) => this.tessellation(tri));
+    }
+
+    return [tri];
+  }
+
+  private subdivideTriangleGrid(tri: Triangle3, divisions: number): Triangle3[] {
+    const result: Triangle3[] = [];
+
+    for (let i = 0; i < divisions; i++) {
+      for (let j = 0; j < divisions - i; j++) {
+        const a = i / divisions;
+        const b = j / divisions;
+        const c = 1 - a - b;
+
+        const a1 = (i + 1) / divisions;
+        const b1 = j / divisions;
+        const c1 = 1 - a1 - b1;
+
+        const a2 = i / divisions;
+        const b2 = (j + 1) / divisions;
+        const c2 = 1 - a2 - b2;
+
+        const a3 = (i + 1) / divisions;
+        const b3 = (j + 1) / divisions;
+        const c3 = 1 - a3 - b3;
+
+        const p0 = this.barycentricLerp(tri.p1, tri.p2, tri.p3, a, b, c);
+        const p1 = this.barycentricLerp(tri.p1, tri.p2, tri.p3, a1, b1, c1);
+        const p2 = this.barycentricLerp(tri.p1, tri.p2, tri.p3, a2, b2, c2);
+        const p3 = this.barycentricLerp(tri.p1, tri.p2, tri.p3, a3, b3, c3);
+
+        result.push(new Triangle3(p0, p1, p2, tri.styles));
+        if (i + j + 1 < divisions) {
+          result.push(new Triangle3(p1, p3, p2, tri.styles));
+        }
+      }
+    }
+
+    return result;
+  }
+
+  private barycentricLerp(A: Vertex3, B: Vertex3, C: Vertex3, x: number, y: number, z: number): Vertex3 {
+    return new Vertex3(x * A.x + y * B.x + z * C.x, x * A.y + y * B.y + z * C.y, x * A.z + y * B.z + z * C.z);
   }
 }

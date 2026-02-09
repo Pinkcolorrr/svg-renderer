@@ -33,7 +33,7 @@ export const cube = new Mesh({
   name: "cube1 z = 0",
   styles: {
     stroke: "gray",
-    fill: "black",
+    fill: "red",
   },
   transforms: {
     position: new Vector4(0, 0, 0),
@@ -41,82 +41,24 @@ export const cube = new Mesh({
   },
 });
 
-export const cube2 = new Mesh({
-  vertices,
-  indices,
-  name: "cube2 z = -20",
-  styles: {
-    stroke: "gray",
-    fill: "black",
-  },
+export const tri = new Mesh({
+  vertices: [
+    { x: 0, y: 0, z: 0 },
+    { x: 0, y: 1, z: 0 },
+    { x: 1, y: 0, z: 0 },
+    { x: 0, y: 0, z: 1 },
+  ],
+  indices: [
+    [0, 1, 2],
+    [1, 0, 3],
+    // [1, 2, 3],
+    // [1, 2, 3],
+  ],
   transforms: {
-    position: new Vector4(0, 0, -20),
     scale: new Vector4(5, 5, 5),
   },
-});
-
-export const cube3 = new Mesh({
-  vertices,
-  indices,
-  name: "cube3 z = -100",
   styles: {
-    stroke: "gray",
-    fill: "black",
-  },
-  transforms: {
-    position: new Vector4(0, 0, 20),
-    scale: new Vector4(5, 5, 5),
-  },
-});
-
-export const cube4 = new Mesh({
-  vertices,
-  indices,
-  styles: {
-    stroke: "gray",
-    fill: "black",
-  },
-  transforms: {
-    position: new Vector4(20, 0, 0),
-    scale: new Vector4(5, 5, 5),
-  },
-});
-
-export const cube5 = new Mesh({
-  vertices,
-  indices,
-  styles: {
-    stroke: "gray",
-    fill: "black",
-  },
-  transforms: {
-    position: new Vector4(-20, 0, 0),
-    scale: new Vector4(5, 5, 5),
-  },
-});
-
-export const cube6 = new Mesh({
-  vertices,
-  indices,
-  styles: {
-    stroke: "gray",
-    fill: "black",
-  },
-  transforms: {
-    position: new Vector4(0, 20, 0),
-    scale: new Vector4(5, 5, 5),
-  },
-});
-
-export const cube7 = new Mesh({
-  vertices,
-  indices,
-  styles: {
-    stroke: "gray",
-    fill: "black",
-  },
-  transforms: {
-    position: new Vector4(0, -20, 0),
-    scale: new Vector4(5, 5, 5),
+    fill: "red",
+    stroke: "black",
   },
 });

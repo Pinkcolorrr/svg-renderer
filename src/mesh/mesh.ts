@@ -25,6 +25,7 @@ interface Params {
   styles?: SvgPrimitiveStyle;
   transforms?: Partial<Transformation>;
   name?: string;
+  bothSides?: boolean;
 }
 
 export class Mesh {
@@ -33,13 +34,15 @@ export class Mesh {
   styles?: SvgPrimitiveStyle;
   transforms: Transformation;
   name?: string;
+  bothSides = false;
   readonly id = Id.get();
 
-  constructor({ vertices, indices, styles, transforms, name }: Params) {
+  constructor({ vertices, indices, styles, transforms, name, bothSides }: Params) {
     this.vertices = vertices;
     this.indices = indices;
     this.styles = styles;
     this.name = name;
+    this.bothSides = !!bothSides;
     this.transforms = {
       rotation: new Vector4(transforms?.rotation?.x, transforms?.rotation?.y, transforms?.rotation?.z),
       position: new Vector4(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),
