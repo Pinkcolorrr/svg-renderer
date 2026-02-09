@@ -112,6 +112,9 @@ export class SvgRenderer {
         : "default";
 
       key += primitives[0]?.data?.id;
+      if (isPoly(prim)) {
+        key += `|w:${this.getPolyWindingSign(prim)}`;
+      }
 
       if (!groups.has(key)) {
         groups.set(key, []);
@@ -120,6 +123,27 @@ export class SvgRenderer {
     }
 
     return groups;
+  }
+
+  private getPolyWindingSign(primitive: Renderable2): -1 | 0 | 1 {
+    if (!isPoly(primitive) || !primitive.closed || primitive.points.length < 3) {
+      return 0;
+    }
+
+    let twiceArea = 0;
+    const points = primitive.points;
+
+    for (let i = 0; i < points.length; i++) {
+      const curr = points[i];
+      const next = points[(i + 1) % points.length];
+      twiceArea += curr.x * next.y - next.x * curr.y;
+    }
+
+    if (Math.abs(twiceArea) < 1e-9) {
+      return 0;
+    }
+
+    return twiceArea > 0 ? 1 : -1;
   }
 
   private getPathData(primitives: Renderable2[]): string {
