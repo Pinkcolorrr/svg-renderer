@@ -80,11 +80,13 @@ export class CameraController {
   private moveForward(speedRation: number = 1) {
     const move = Vector4.scalarProduct(this.forward, this.options.speed * speedRation);
     this.camera.position = Vector4.sum(this.camera.position, move);
+    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
   }
 
   private moveBackward(speedRation: number = 1) {
     const move = Vector4.scalarProduct(this.forward, -this.options.speed * speedRation);
     this.camera.position = Vector4.sum(this.camera.position, move);
+    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
   }
 
   private moveLeft() {

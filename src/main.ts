@@ -2,10 +2,10 @@ import "./index.css";
 
 import { Camera } from "@/camera";
 import { CameraController } from "@/camera/camera-controller.ts";
-// import { cube } from "@/meshes/cube.ts";
-import { sword } from "@/meshes/sword";
 import { Renderer } from "@/renderer";
 import { Scene } from "@/scene";
+
+import { cube, cube2, cube3 } from "./meshes/cube";
 
 const container = document.createElement("div");
 container.id = "renderer-container";
@@ -19,8 +19,14 @@ camera.setPosition(0, 0, -20);
 new CameraController(camera);
 const scene = new Scene();
 
-scene.add(sword);
-// scene.add(cube);
+// scene.add(sword);
+scene.add(cube);
+scene.add(cube2);
+scene.add(cube3);
+
+cube.transforms.position.z = 50;
+cube2.transforms.position.z = 50;
+cube3.transforms.position.z = 50;
 
 renderer.render(scene, camera);
 renderer.setAnimationLoop(() => {

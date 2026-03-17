@@ -32,33 +32,39 @@ export const cube = new Mesh({
   indices,
   name: "cube1 z = 0",
   styles: {
-    stroke: "gray",
-    fill: "red",
+    stroke: "black",
+    fill: "blue",
   },
   transforms: {
-    position: new Vector4(0, 0, 0),
+    position: new Vector4(-12, 0, 12),
     scale: new Vector4(5, 5, 5),
   },
 });
 
-export const tri = new Mesh({
-  vertices: [
-    { x: 0, y: 0, z: 0 },
-    { x: 0, y: 1, z: 0 },
-    { x: 1, y: 0, z: 0 },
-    { x: 0, y: 0, z: 1 },
-  ],
-  indices: [
-    [0, 1, 2],
-    [1, 0, 3],
-    // [1, 2, 3],
-    // [1, 2, 3],
-  ],
+export const cube2 = new Mesh({
+  vertices,
+  indices,
+  name: "cube1 z = 10",
+  styles: {
+    stroke: "black",
+    fill: "red",
+  },
   transforms: {
+    position: new Vector4(12, 0, 12),
     scale: new Vector4(5, 5, 5),
   },
+});
+
+export const cube3 = new Mesh({
+  vertices,
+  indices,
+  name: "cube1 z = 10",
   styles: {
-    fill: "red",
     stroke: "black",
+    fill: "green",
+  },
+  transforms: {
+    position: new Vector4(0, 0, -2),
+    scale: new Vector4(5, 5, 5),
   },
 });

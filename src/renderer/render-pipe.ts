@@ -35,9 +35,9 @@ export class RenderPipe {
       (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.scaleMatrix)),
       (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.translationMatrix)),
       (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.viewMatrix)),
-      (triangles) => triangles.map((tri) => this.backFaceCulling(tri)).filter((tri): tri is PseudoTri => tri !== null),
       (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.projectionMatrix)),
       (triangles) => triangles.flatMap((tri) => this.clip(tri)),
+      (triangles) => triangles.map((tri) => this.backFaceCulling(tri)).filter((tri): tri is PseudoTri => tri !== null),
       (triangles) => triangles.map((tri) => this.normalize(tri)),
       (triangles) => triangles.map((tri) => new Triangle3(tri[0], tri[1], tri[2], styles)),
       (triangles) => triangles.map((tri) => this.toScreen(tri, this.width, this.height)),
@@ -45,7 +45,7 @@ export class RenderPipe {
   }
 
   private backFaceCulling(pseudoTri: PseudoTri): PseudoTri | null {
-    if (!this.mesh.bothSides && this.isBackFacingInViewSpace(pseudoTri)) {
+    if (!this.mesh.bothSides && Triangle3.isBackFacing(pseudoTri)) {
       return null;
     }
 
@@ -182,17 +182,6 @@ export class RenderPipe {
     }
 
     return Math.sign(winding) === Math.sign(referenceWinding) ? tri : [tri[0], tri[2], tri[1]];
-  }
-
-  private isBackFacingInViewSpace(tri: PseudoTri): boolean {
-    const [a, b, c] = tri;
-    const abx = b.x - a.x;
-    const aby = b.y - a.y;
-    const acx = c.x - a.x;
-    const acy = c.y - a.y;
-
-    const normalZ = abx * acy - aby * acx;
-    return normalZ <= 0;
   }
 
   private tessellation(tri: Triangle3): Triangle3[] {

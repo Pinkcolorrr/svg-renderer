@@ -113,6 +113,10 @@ export class SvgRenderer {
 
       key += primitives[0]?.data?.id;
       if (isPoly(prim)) {
+        const depthBucket = this.getDepthBucket(prim);
+        if (depthBucket !== null) {
+          key += `|z:${depthBucket}`;
+        }
         key += `|w:${this.getPolyWindingSign(prim)}`;
       }
 
@@ -144,6 +148,30 @@ export class SvgRenderer {
     }
 
     return twiceArea > 0 ? 1 : -1;
+  }
+
+  private getDepthBucket(primitive: Renderable2): number | null {
+    if (!isPoly(primitive) || primitive.points.length === 0) {
+      return null;
+    }
+
+    let sumDepth = 0;
+    let depthPoints = 0;
+    for (const point of primitive.points as Array<{ z?: unknown }>) {
+      if (typeof point.z === "number" && Number.isFinite(point.z)) {
+        sumDepth += point.z;
+        depthPoints += 1;
+      }
+    }
+
+    if (depthPoints === 0) {
+      return null;
+    }
+
+    const depth = sumDepth / depthPoints;
+    const clamped = Math.max(-1, Math.min(1, depth));
+    const buckets = 96;
+    return Math.floor(((clamped + 1) / 2) * (buckets - 1));
   }
 
   private getPathData(primitives: Renderable2[]): string {
