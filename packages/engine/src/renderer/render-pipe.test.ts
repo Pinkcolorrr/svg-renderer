@@ -19,9 +19,8 @@ function project(vertices: Vertex3[], bothSides = false): Triangle2[] {
     bothSides,
     transforms: { scale: new Vector4(1, 1, 1) },
   });
-  const pipe = new RenderPipe(mesh, camera, SIZE, SIZE);
 
-  return mesh.triangles.flatMap((triangle) => pipe.apply(triangle));
+  return new RenderPipe(mesh, camera, SIZE, SIZE).run();
 }
 
 function totalArea(triangles: Triangle2[]): number {
@@ -49,6 +48,22 @@ describe("projection", () => {
     expect(project(backFace)).toHaveLength(0);
     expect(project(backFace, true)).toHaveLength(1);
   });
+});
+
+test("shares vertices between triangles of a mesh", () => {
+  const mesh = new Mesh({
+    vertices: [new Vertex3(0, 0, 0), new Vertex3(4, 0, 0), new Vertex3(4, 4, 0), new Vertex3(0, 4, 0)],
+    indices: [
+      [0, 1, 2],
+      [2, 3, 0],
+    ],
+  });
+  const camera = new Camera(90, 1, 1, 100);
+  camera.setPosition(0, 0, 10);
+  const [first, second] = new RenderPipe(mesh, camera, SIZE, SIZE).run();
+
+  expect(first.points[0]).toBe(second.points[2]);
+  expect(first.points[2]).toBe(second.points[0]);
 });
 
 describe("clipping", () => {
@@ -90,5 +105,13 @@ describe("clipping", () => {
       expect(x).toBeWithin(-1e-6, SIZE + 1e-6);
       expect(y).toBeWithin(-1e-6, SIZE + 1e-6);
     }
+  });
+
+  test("tells the front side of a triangle that goes behind the camera", () => {
+    // A floor below the camera: its upper side is visible.
+    const [a, b, c] = [new Vertex3(-4, -2, 0), new Vertex3(4, -2, 0), new Vertex3(0, -2, 30)];
+
+    expect(project([a, c, b]).length).toBeGreaterThan(0);
+    expect(project([a, b, c])).toHaveLength(0);
   });
 });

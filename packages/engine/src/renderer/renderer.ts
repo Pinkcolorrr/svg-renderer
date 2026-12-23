@@ -19,10 +19,17 @@ export class Renderer {
     this.svgRenderer.render(buildFrame(scene, camera, this.width, this.height));
   }
 
-  /** Returns a function that stops the loop. */
-  setAnimationLoop(fn: () => void): () => void {
-    const intervalId = setInterval(fn, 44);
+  /**
+   * Calls the function before every repaint of the page and passes the current time in milliseconds to it.
+   * Returns a function that stops the loop.
+   */
+  setAnimationLoop(fn: (time: number) => void): () => void {
+    const loop = (time: number) => {
+      requestId = requestAnimationFrame(loop);
+      fn(time);
+    };
+    let requestId = requestAnimationFrame(loop);
 
-    return () => clearInterval(intervalId);
+    return () => cancelAnimationFrame(requestId);
   }
 }

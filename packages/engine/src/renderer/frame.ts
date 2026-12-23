@@ -2,9 +2,10 @@ import { Camera } from "../camera";
 import { Mesh } from "../mesh";
 import { Renderable2 } from "../primitives/renderable2.ts";
 import { SvgPrimitiveStyle } from "../primitives/svg-primitive-style.ts";
-import { Vertex3 } from "../primitives/vertex3.ts";
 import { Scene } from "../scene";
+import { vectorMatrixProduct } from "../shared/vector-matrix-product.ts";
 import { findVertexDistance } from "../shared/vertex-distance.ts";
+import { Vector4 } from "../vector4";
 import { splitToDepthLayers } from "./depth-layers.ts";
 import { getPathData } from "./path-data.ts";
 import { RenderPipe } from "./render-pipe.ts";
@@ -42,8 +43,7 @@ export function buildFrame(scene: Scene, camera: Camera, width: number, height: 
 }
 
 function buildPaths(mesh: Mesh, camera: Camera, width: number, height: number): FramePath[] {
-  const renderPipe = new RenderPipe(mesh, camera, width, height);
-  const triangles = mesh.triangles.flatMap((triangle) => renderPipe.apply(triangle));
+  const triangles = new RenderPipe(mesh, camera, width, height).run();
 
   // A path paints its strokes above all its fills, so overlapping triangles must go to different paths.
   return splitToDepthLayers(triangles).flatMap((layer, index) =>
@@ -78,20 +78,23 @@ function getStyleKey(styles: SvgPrimitiveStyle = {}): string {
     .join("|");
 }
 
-function getWorldCentroid(mesh: Mesh): Vertex3 {
+function getWorldCentroid(mesh: Mesh): Vector4 {
   if (mesh.indices.length === 0) {
     return mesh.transforms.position;
   }
 
-  const vertices = mesh.worldVertices;
-  const centroid = new Vertex3(0, 0, 0);
+  // Transformations keep the centroid, so it's enough to transform the centroid alone.
+  const centroid = new Vector4(0, 0, 0);
   const count = mesh.indices.length * 3;
 
-  for (const index of mesh.indices.flat()) {
-    centroid.x += vertices[index].x / count;
-    centroid.y += vertices[index].y / count;
-    centroid.z += vertices[index].z / count;
+  for (const triangle of mesh.indices) {
+    for (const index of triangle) {
+      const { x, y, z } = mesh.vertices[index];
+      centroid.x += x / count;
+      centroid.y += y / count;
+      centroid.z += z / count;
+    }
   }
 
-  return centroid;
+  return vectorMatrixProduct(centroid, mesh.worldMatrix);
 }

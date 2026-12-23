@@ -1,5 +1,4 @@
 import { SvgPrimitiveStyle } from "../primitives/svg-primitive-style.ts";
-import { Triangle3 } from "../primitives/triangle3.ts";
 import { Vertex3 } from "../primitives/vertex3.ts";
 import { Id } from "../shared/id-factory.ts";
 import { matrixProduct } from "../shared/matrix-product.ts";
@@ -52,12 +51,6 @@ export class Mesh {
       position: new Vector4(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),
       scale: new Vector4(transforms?.scale?.x ?? 1, transforms?.scale?.y ?? 1, transforms?.scale?.z ?? 1),
     };
-  }
-
-  get triangles() {
-    return this.indices.map(([idx1, idx2, idx3]) => {
-      return new Triangle3(this.vertices[idx1], this.vertices[idx2], this.vertices[idx3], this.styles);
-    });
   }
 
   get scaleMatrix() {

@@ -5,6 +5,8 @@ const CELL_SIZE = 8;
 // Neighbours sharing an edge "overlap" by rounding errors only, such overlaps must not affect the order.
 const MIN_OVERLAP_AREA = 1e-3;
 const MIN_DEPTH_DIFFERENCE = 1e-12;
+// Twice the area in pixels. A triangle seen edge-on covers nothing, and its depth can't be calculated.
+const MIN_WINDING = 1e-6;
 
 interface Point {
   x: number;
@@ -71,8 +73,7 @@ export function splitToDepthLayers(triangles: Triangle2[]): Triangle2[][] {
 function createItem(triangle: Triangle2): Item | null {
   const [a, b, c] = triangle.points as Vertex3[];
   const winding = cross(a, b, c);
-  // A triangle seen exactly edge-on covers nothing.
-  if (Math.abs(winding) < 1e-9) {
+  if (Math.abs(winding) < MIN_WINDING) {
     return null;
   }
 
@@ -96,7 +97,7 @@ function createItem(triangle: Triangle2): Item | null {
 function buildOcclusionGraph(items: Item[]) {
   const inFront: number[][] = items.map(() => []);
   const behindCount = new Uint32Array(items.length);
-  const grid = new Map<string, number[]>();
+  const { cells, getCellIndex } = createGrid(items);
 
   items.forEach((item, i) => {
     const lastCol = toCell(item.maxX);
@@ -104,12 +105,8 @@ function buildOcclusionGraph(items: Item[]) {
 
     for (let row = toCell(item.minY); row <= lastRow; row++) {
       for (let col = toCell(item.minX); col <= lastCol; col++) {
-        const key = `${col}:${row}`;
-        const cell = grid.get(key);
-        if (!cell) {
-          grid.set(key, [i]);
-          continue;
-        }
+        const index = getCellIndex(col, row);
+        const cell = (cells[index] ??= []);
 
         for (const j of cell) {
           const other = items[j];
@@ -138,6 +135,21 @@ function buildOcclusionGraph(items: Item[]) {
   });
 
   return { inFront, behindCount };
+}
+
+function createGrid(items: Item[]) {
+  let [minCol, minRow, maxCol, maxRow] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const item of items) {
+    minCol = Math.min(minCol, toCell(item.minX));
+    minRow = Math.min(minRow, toCell(item.minY));
+    maxCol = Math.max(maxCol, toCell(item.maxX));
+    maxRow = Math.max(maxRow, toCell(item.maxY));
+  }
+
+  const colCount = maxCol - minCol + 1;
+  const cells: (number[] | undefined)[] = items.length > 0 ? new Array(colCount * (maxRow - minRow + 1)) : [];
+
+  return { cells, getCellIndex: (col: number, row: number) => (row - minRow) * colCount + (col - minCol) };
 }
 
 /** Positive when `a` is behind `b`, negative when it is in front, 0 when their order doesn't matter. */

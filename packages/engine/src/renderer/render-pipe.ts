@@ -1,20 +1,18 @@
 import { Camera } from "../camera";
 import { Mesh } from "../mesh";
 import { Triangle2 } from "../primitives/triangle2.ts";
-import { Triangle3 } from "../primitives/triangle3.ts";
 import { Vertex3 } from "../primitives/vertex3.ts";
-import { Matrix4x4 } from "../shared/matrix-type.ts";
-import { pipe } from "../shared/pipe.ts";
+import { matrixProduct } from "../shared/matrix-product.ts";
 import { vectorMatrixProduct } from "../shared/vector-matrix-product.ts";
 import { Vector4 } from "../vector4";
 import { PLANES } from "./planes.ts";
 
-type PseudoTri = [Vector4, Vector4, Vector4];
-type PseudoPoly = Vector4[];
+type Points = [Vertex3, Vertex3, Vertex3];
 
+/** Turns triangles of a mesh into the visible triangles on the screen. */
 export class RenderPipe {
-  private mesh: Mesh;
-  private camera: Camera;
+  private readonly mesh: Mesh;
+  private readonly camera: Camera;
   private readonly height: number;
   private readonly width: number;
 
@@ -25,162 +23,105 @@ export class RenderPipe {
     this.width = width;
   }
 
-  apply(tri: Triangle3): Triangle2[] {
-    const styles = { ...tri.styles };
-    const pseudoTri: PseudoTri = [Vector4.fromVertex(tri.p1), Vector4.fromVertex(tri.p2), Vector4.fromVertex(tri.p3)];
+  run(): Triangle2[] {
+    const { mesh, camera } = this;
+    const viewProjection = matrixProduct(camera.projectionMatrix, camera.viewMatrix);
+    const matrix = matrixProduct(viewProjection, mesh.worldMatrix);
 
-    return pipe(
-      [pseudoTri],
-      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.rotationMatrix)),
-      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.scaleMatrix)),
-      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.mesh.translationMatrix)),
-      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.viewMatrix)),
-      (triangles) => triangles.map((tri) => this.pseudoTriMatrixProduct(tri, this.camera.projectionMatrix)),
-      (triangles) => triangles.flatMap((tri) => this.clip(tri)),
-      (triangles) => triangles.map((tri) => this.backFaceCulling(tri)).filter((tri): tri is PseudoTri => tri !== null),
-      (triangles) => triangles.map((tri) => this.normalize(tri)),
-      (triangles) => triangles.map((tri) => new Triangle3(tri[0], tri[1], tri[2], styles)),
-      (triangles) => triangles.map((tri) => this.toScreen(tri, this.width, this.height)),
-    );
-  }
+    // Triangles share vertices, so everything about a vertex is calculated once, before going through the triangles.
+    const clipped = mesh.vertices.map((vertex) => vectorMatrixProduct(Vector4.fromVertex(vertex), matrix));
+    const onScreen = clipped.map((vertex) => (isInsideOfAllPlanes(vertex) ? this.toScreen(vertex) : null));
 
-  private backFaceCulling(pseudoTri: PseudoTri): PseudoTri | null {
-    if (!this.mesh.bothSides && Triangle3.isBackFacing(pseudoTri)) {
-      return null;
-    }
+    const triangles: Triangle2[] = [];
 
-    return pseudoTri;
-  }
-
-  private clip(tri: PseudoTri): PseudoTri[] {
-    const referenceWinding = this.getWinding(tri);
-    let polygon: PseudoPoly = [...tri];
-
-    for (const { isInside, intersect } of PLANES) {
-      polygon = this.clipAgainstPlane(polygon, isInside, intersect);
-      if (polygon.length < 3) {
-        return [];
-      }
-    }
-
-    return this.triangulatePolygon(polygon, referenceWinding);
-  }
-
-  private normalize(tri: PseudoTri): PseudoTri {
-    const p1 = new Vector4(tri[0].x / tri[0].w, tri[0].y / tri[0].w, tri[0].z / tri[0].w, tri[0].w);
-    const p2 = new Vector4(tri[1].x / tri[1].w, tri[1].y / tri[1].w, tri[1].z / tri[1].w, tri[1].w);
-    const p3 = new Vector4(tri[2].x / tri[2].w, tri[2].y / tri[2].w, tri[2].z / tri[2].w, tri[2].w);
-
-    return [p1, p2, p3];
-  }
-
-  private toScreen(tri: Triangle3, width: number, height: number) {
-    const p1 = new Vertex3(((tri.p1.x + 1) / 2) * width, ((1 - tri.p1.y) / 2) * height, tri.p1.z);
-    const p2 = new Vertex3(((tri.p2.x + 1) / 2) * width, ((1 - tri.p2.y) / 2) * height, tri.p2.z);
-    const p3 = new Vertex3(((tri.p3.x + 1) / 2) * width, ((1 - tri.p3.y) / 2) * height, tri.p3.z);
-
-    return new Triangle2(p1, p2, p3, tri.styles);
-  }
-
-  private pseudoTriMatrixProduct(vectors: PseudoTri, matrix: Matrix4x4): PseudoTri {
-    return [
-      vectorMatrixProduct(vectors[0], matrix),
-      vectorMatrixProduct(vectors[1], matrix),
-      vectorMatrixProduct(vectors[2], matrix),
-    ];
-  }
-
-  private clipAgainstPlane(
-    polygon: PseudoPoly,
-    isInside: (p: Vector4) => boolean,
-    intersect: (a: Vector4, b: Vector4) => Vector4,
-  ): PseudoPoly {
-    if (polygon.length === 0) {
-      return [];
-    }
-
-    const result: PseudoPoly = [];
-    let prev = polygon[polygon.length - 1];
-    let prevInside = isInside(prev);
-
-    for (const curr of polygon) {
-      const currInside = isInside(curr);
-
-      if (currInside) {
-        if (!prevInside) {
-          result.push(intersect(prev, curr));
-        }
-        result.push(curr);
-      } else if (prevInside) {
-        result.push(intersect(prev, curr));
-      }
-
-      prev = curr;
-      prevInside = currInside;
-    }
-
-    return this.sanitizePolygon(result);
-  }
-
-  private triangulatePolygon(polygon: PseudoPoly, referenceWinding: number): PseudoTri[] {
-    const triangles: PseudoTri[] = [];
-
-    for (let i = 1; i < polygon.length - 1; i++) {
-      const tri: PseudoTri = [polygon[0], polygon[i], polygon[i + 1]];
-      if (Math.abs(this.getWinding(tri)) < 1e-12) {
+    for (const [i1, i2, i3] of mesh.indices) {
+      if (!mesh.bothSides && getOrientation(clipped[i1], clipped[i2], clipped[i3]) < 0) {
         continue;
       }
-      triangles.push(this.matchWinding(tri, referenceWinding));
+
+      const [p1, p2, p3] = [onScreen[i1], onScreen[i2], onScreen[i3]];
+      const visible: Points[] = p1 && p2 && p3 ? [[p1, p2, p3]] : this.clip([clipped[i1], clipped[i2], clipped[i3]]);
+
+      for (const points of visible) {
+        triangles.push(new Triangle2(...points, mesh.styles));
+      }
     }
 
     return triangles;
   }
 
-  private sanitizePolygon(polygon: PseudoPoly): PseudoPoly {
-    const result: PseudoPoly = [];
+  private clip(triangle: Vector4[]): Points[] {
+    let polygon = triangle;
 
-    for (const point of polygon) {
-      const prev = result[result.length - 1];
-      if (!prev || !this.isSamePoint(prev, point)) {
-        result.push(point);
+    for (const { isInside, intersect } of PLANES) {
+      polygon = clipAgainstPlane(polygon, isInside, intersect);
+      if (polygon.length < 3) {
+        return [];
       }
     }
 
-    if (result.length > 1 && this.isSamePoint(result[0], result[result.length - 1])) {
-      result.pop();
+    const [first, ...rest] = polygon.map((point) => this.toScreen(point));
+    return rest.slice(1).map((point, i) => [first, rest[i], point]);
+  }
+
+  private toScreen({ x, y, z, w }: Vector4): Vertex3 {
+    return new Vertex3(((x / w + 1) / 2) * this.width, ((1 - y / w) / 2) * this.height, z / w);
+  }
+}
+
+function isInsideOfAllPlanes(point: Vector4): boolean {
+  return PLANES.every(({ isInside }) => isInside(point));
+}
+
+/**
+ * Positive when the triangle faces the camera, negative when it is turned away.
+ *
+ * It is the determinant of (x, y, w) and not the winding of x / w and y / w: division by a negative `w` mirrors
+ * the points, so the winding is wrong for a triangle that goes behind the camera.
+ */
+function getOrientation(a: Vector4, b: Vector4, c: Vector4): number {
+  return a.x * (b.y * c.w - c.y * b.w) - a.y * (b.x * c.w - c.x * b.w) + a.w * (b.x * c.y - c.x * b.y);
+}
+
+function clipAgainstPlane(
+  polygon: Vector4[],
+  isInside: (p: Vector4) => boolean,
+  intersect: (a: Vector4, b: Vector4) => Vector4,
+): Vector4[] {
+  const result: Vector4[] = [];
+  let prev = polygon[polygon.length - 1];
+  let prevInside = isInside(prev);
+
+  for (const curr of polygon) {
+    const currInside = isInside(curr);
+
+    if (currInside !== prevInside) {
+      result.push(intersect(prev, curr));
+    }
+    if (currInside) {
+      result.push(curr);
     }
 
-    return result;
+    prev = curr;
+    prevInside = currInside;
   }
 
-  private isSamePoint(a: Vector4, b: Vector4): boolean {
-    const epsilon = 1e-9;
-    return (
-      Math.abs(a.x - b.x) < epsilon &&
-      Math.abs(a.y - b.y) < epsilon &&
-      Math.abs(a.z - b.z) < epsilon &&
-      Math.abs(a.w - b.w) < epsilon
-    );
-  }
+  return removeDuplicates(result);
+}
 
-  private getWinding(tri: PseudoTri): number {
-    const [a, b, c] = tri;
-    const ax = a.x / a.w;
-    const ay = a.y / a.w;
-    const bx = b.x / b.w;
-    const by = b.y / b.w;
-    const cx = c.x / c.w;
-    const cy = c.y / c.w;
+function removeDuplicates(polygon: Vector4[]): Vector4[] {
+  return polygon.filter((point, i) => {
+    const prev = polygon[(i || polygon.length) - 1];
+    return prev === point || !isSamePoint(prev, point);
+  });
+}
 
-    return (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
-  }
-
-  private matchWinding(tri: PseudoTri, referenceWinding: number): PseudoTri {
-    const winding = this.getWinding(tri);
-    if (!referenceWinding || !winding) {
-      return tri;
-    }
-
-    return Math.sign(winding) === Math.sign(referenceWinding) ? tri : [tri[0], tri[2], tri[1]];
-  }
+function isSamePoint(a: Vector4, b: Vector4): boolean {
+  const epsilon = 1e-9;
+  return (
+    Math.abs(a.x - b.x) < epsilon &&
+    Math.abs(a.y - b.y) < epsilon &&
+    Math.abs(a.z - b.z) < epsilon &&
+    Math.abs(a.w - b.w) < epsilon
+  );
 }

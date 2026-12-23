@@ -7,10 +7,6 @@ export class Triangle2 extends Poly2 {
     super([p1, p2, p3], true, styles);
   }
 
-  static midpoint(a: Vertex2, b: Vertex2): Vertex2 {
-    return new Vertex2((a.x + b.x) / 2, (a.y + b.y) / 2);
-  }
-
   get area() {
     const p1 = this.points[0];
     const p2 = this.points[1];
