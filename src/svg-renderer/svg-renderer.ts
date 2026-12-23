@@ -65,7 +65,7 @@ export class SvgRenderer {
     });
   }
 
-  private getSvgElement(id: number) {
+  private getSvgElement(id?: number) {
     const svgContainer = document.createElementNS(svgNS, "svg");
     svgContainer.setAttribute("id", `${id}`);
     svgContainer.setAttribute("width", `${this.width}`);

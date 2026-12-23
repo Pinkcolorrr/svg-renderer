@@ -1,8 +1,12 @@
 import { SvgPrimitiveStyle } from "./svg-primitive-style.ts";
 
-export abstract class Renderable2<T = any> {
+export interface PrimitiveData {
+  id: number;
+}
+
+export abstract class Renderable2 {
   abstract type: "poly" | "circle";
-  data?: T;
+  data?: PrimitiveData;
   styles?: SvgPrimitiveStyle;
   /** Primitives of one layer must not overlap: they may be merged into a single path. */
   layer = 0;

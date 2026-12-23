@@ -51,11 +51,8 @@ export class Renderer {
   }
 
   private getMeshWorldCentroid(mesh: Mesh): { x: number; y: number; z: number } {
-    if (!mesh.triangles || mesh.triangles.length === 0) {
-      if ((mesh as any).transforms?.position) {
-        return (mesh as any).transforms.position;
-      }
-      return { x: 0, y: 0, z: 0 };
+    if (mesh.indices.length === 0) {
+      return mesh.transforms.position;
     }
 
     let sumX = 0;
@@ -66,9 +63,9 @@ export class Renderer {
     for (const tri of mesh.triangles) {
       const verts = [tri.p1, tri.p2, tri.p3];
       for (const v of verts) {
-        sumX += (v as any).x;
-        sumY += (v as any).y;
-        sumZ += (v as any).z;
+        sumX += v.x;
+        sumY += v.y;
+        sumZ += v.z;
         count++;
       }
     }
@@ -76,9 +73,9 @@ export class Renderer {
     const centroid = { x: sumX / count, y: sumY / count, z: sumZ / count };
 
     const v = Vector4.fromVertex(centroid);
-    const vRot = vectorMatrixProduct(v, (mesh as any).rotationMatrix);
-    const vScale = vectorMatrixProduct(vRot, (mesh as any).scaleMatrix);
-    const vWorld = vectorMatrixProduct(vScale, (mesh as any).translationMatrix);
+    const vRot = vectorMatrixProduct(v, mesh.rotationMatrix);
+    const vScale = vectorMatrixProduct(vRot, mesh.scaleMatrix);
+    const vWorld = vectorMatrixProduct(vScale, mesh.translationMatrix);
 
     return { x: vWorld.x / vWorld.w, y: vWorld.y / vWorld.w, z: vWorld.z / vWorld.w };
   }

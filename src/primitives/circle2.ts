@@ -1,14 +1,14 @@
-import { Renderable2 } from "./renderable2.ts";
+import { PrimitiveData, Renderable2 } from "./renderable2.ts";
 import { SvgPrimitiveStyle } from "./svg-primitive-style.ts";
 import { Vertex2 } from "./vertex2.ts";
 
-export class Circle2<T = unknown> extends Renderable2<T> {
+export class Circle2 extends Renderable2 {
   readonly type = "circle";
-  data?: T;
+  data?: PrimitiveData;
   pos: Vertex2;
   r: number;
 
-  constructor(pos: Vertex2, r: number, styles?: SvgPrimitiveStyle, data?: T) {
+  constructor(pos: Vertex2, r: number, styles?: SvgPrimitiveStyle, data?: PrimitiveData) {
     super();
 
     this.pos = pos;
