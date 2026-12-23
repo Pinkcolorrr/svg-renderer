@@ -7,4 +7,5 @@ export type { SvgPrimitiveStyle } from "./primitives/svg-primitive-style.ts";
 export { Vertex3 } from "./primitives/vertex3.ts";
 export { buildFrame, type Frame, type FrameObject, type FramePath, Renderer } from "./renderer";
 export { Scene, type SceneObject } from "./scene";
+export { getSvgText, type SvgTextOptions } from "./svg-renderer";
 export { Vector4 } from "./vector4";

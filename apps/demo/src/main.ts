@@ -1,8 +1,19 @@
 import "./index.css";
 
-import { AmbientLight, Camera, DirectionLight, fitCameraToMesh, Renderer, Scene, Vector4 } from "@svg-renderer/engine";
+import {
+  AmbientLight,
+  buildFrame,
+  Camera,
+  DirectionLight,
+  fitCameraToMesh,
+  getSvgText,
+  Renderer,
+  Scene,
+  Vector4,
+} from "@svg-renderer/engine";
 
 import { sword } from "./meshes/sword";
+import { createSaveButton } from "./save-button.ts";
 
 const SPIN_SPEED = 18;
 
@@ -10,8 +21,9 @@ const container = document.createElement("div");
 container.id = "renderer-container";
 document.body.appendChild(container);
 
-const renderer = new Renderer(container, window.innerWidth, window.innerHeight);
-const camera = new Camera(50, window.innerWidth / window.innerHeight, 0.1, 3000000);
+const { innerWidth: width, innerHeight: height } = window;
+const renderer = new Renderer(container, width, height);
+const camera = new Camera(50, width / height, 0.1, 3000000);
 const scene = new Scene();
 
 // The camera looks along the z axis with x going to the left: the light comes from above, behind its left shoulder.
@@ -37,6 +49,14 @@ async function initScene() {
 
   animateScene();
   renderer.setAnimationLoop(animateScene);
+
+  document.body.appendChild(
+    createSaveButton("sword.svg", () =>
+      getSvgText(buildFrame(scene, camera, width, height), {
+        background: getComputedStyle(document.body).backgroundColor,
+      }),
+    ),
+  );
 }
 
 void initScene();

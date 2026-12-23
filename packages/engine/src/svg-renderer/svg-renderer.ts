@@ -1,5 +1,5 @@
-import { SvgPrimitiveStyle } from "../primitives/svg-primitive-style.ts";
 import { Frame, FrameObject, FramePath } from "../renderer/frame.ts";
+import { getPathAttributes } from "./path-attributes.ts";
 
 const svgNS = "http://www.w3.org/2000/svg";
 
@@ -37,25 +37,12 @@ export class SvgRenderer {
     return svg;
   }
 
-  private createPath({ id, d, styles = {} }: FramePath): SVGPathElement {
+  private createPath(framePath: FramePath): SVGPathElement {
     const path = document.createElementNS(svgNS, "path");
-    path.id = id;
-    path.setAttribute("stroke-width", "1");
-    path.setAttribute("fill-rule", "nonzero");
-    path.setAttribute("d", d);
-    this.applyStyles(path, styles);
+    path.id = framePath.id;
+    for (const [name, value] of getPathAttributes(framePath)) {
+      path.setAttribute(name, value);
+    }
     return path;
-  }
-
-  private applyStyles(path: SVGPathElement, { brightness, ...attributes }: SvgPrimitiveStyle) {
-    if (brightness !== undefined) {
-      path.setAttribute("style", `filter: brightness(${brightness});`);
-    }
-
-    for (const [name, value] of Object.entries(attributes)) {
-      if (value !== undefined) {
-        path.setAttribute(name, `${value}`);
-      }
-    }
   }
 }
