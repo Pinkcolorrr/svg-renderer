@@ -26,6 +26,9 @@ export class KeyboardController {
     window.addEventListener("keyup", upHandler);
 
     return () => {
+      if (intervalId) {
+        clearInterval(intervalId);
+      }
       window.removeEventListener("keydown", downHandler);
       window.removeEventListener("keyup", upHandler);
     };

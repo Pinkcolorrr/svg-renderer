@@ -20,6 +20,7 @@ export interface CameraControllerOptions {
 export class CameraController {
   private camera: Camera;
   private options: CameraControllerOptions;
+  private unsubscribers: (() => void)[] = [];
 
   constructor(camera: Camera, options: Partial<CameraControllerOptions> = CAMERA_CONTROL_DEFAULT_OPTIONS) {
     this.camera = camera;
@@ -32,6 +33,12 @@ export class CameraController {
     if (this.options.allowMouseControl) {
       this.initMouseControl();
     }
+  }
+
+  /** Removes all the listeners from the page. */
+  dispose() {
+    this.unsubscribers.forEach((unsubscribe) => unsubscribe());
+    this.unsubscribers = [];
   }
 
   get forward() {
@@ -51,29 +58,32 @@ export class CameraController {
   }
 
   private initMouseControl() {
-    MouseController.onPointerDownMove((e) => {
-      this.rotateHorizontally(e.xDir === "right", e.xSpeed);
-      this.rotateVertically(e.yDir === "down", e.ySpeed);
-    });
-
-    MouseController.onWheel((e) => {
-      if (e.dir === "down") {
-        this.moveBackward(e.smoothSpeed);
-      } else {
-        this.moveForward(e.smoothSpeed);
-      }
-    });
+    this.unsubscribers.push(
+      MouseController.onPointerDownMove((e) => {
+        this.rotateHorizontally(e.xDir === "right", e.xSpeed);
+        this.rotateVertically(e.yDir === "down", e.ySpeed);
+      }),
+      MouseController.onWheel((e) => {
+        if (e.dir === "down") {
+          this.moveBackward(e.smoothSpeed);
+        } else {
+          this.moveForward(e.smoothSpeed);
+        }
+      }),
+    );
   }
 
   private initKeyboardControl() {
-    KeyboardController.onKeyHold("w", () => this.moveForward());
-    KeyboardController.onKeyHold("s", () => this.moveBackward());
-    KeyboardController.onKeyHold("a", () => this.moveLeft());
-    KeyboardController.onKeyHold("d", () => this.moveRight());
-    KeyboardController.onKeyHold("arrowleft", () => this.rotateHorizontally(true));
-    KeyboardController.onKeyHold("arrowright", () => this.rotateHorizontally(false));
-    KeyboardController.onKeyHold("arrowup", () => this.rotateVertically(true));
-    KeyboardController.onKeyHold("arrowdown", () => this.rotateVertically(false));
+    this.unsubscribers.push(
+      KeyboardController.onKeyHold("w", () => this.moveForward()),
+      KeyboardController.onKeyHold("s", () => this.moveBackward()),
+      KeyboardController.onKeyHold("a", () => this.moveLeft()),
+      KeyboardController.onKeyHold("d", () => this.moveRight()),
+      KeyboardController.onKeyHold("arrowleft", () => this.rotateHorizontally(true)),
+      KeyboardController.onKeyHold("arrowright", () => this.rotateHorizontally(false)),
+      KeyboardController.onKeyHold("arrowup", () => this.rotateVertically(true)),
+      KeyboardController.onKeyHold("arrowdown", () => this.rotateVertically(false)),
+    );
   }
 
   private moveForward(speedRation: number = 1) {

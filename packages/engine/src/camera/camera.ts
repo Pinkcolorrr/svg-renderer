@@ -22,6 +22,12 @@ export class Camera {
     this.position.z = z;
   }
 
+  setLookAt(x: number, y: number, z: number) {
+    this.lookAt.x = x;
+    this.lookAt.y = y;
+    this.lookAt.z = z;
+  }
+
   get projectionMatrix(): Matrix4x4 {
     const fovRad = (this.fov * Math.PI) / 180;
     const f = 1 / Math.tan(fovRad / 2);

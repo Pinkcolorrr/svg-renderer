@@ -11,21 +11,25 @@ import {
   scaleMatrix,
   translationMatrix,
 } from "../shared/model-matrix.ts";
+import { vectorMatrixProduct } from "../shared/vector-matrix-product.ts";
 import { Vector4 } from "../vector4";
 
-interface Transformation {
+export interface Transformation {
   rotation: Vector4;
   position: Vector4;
   scale: Vector4;
 }
 
-interface Params {
-  vertices: Vertex3[];
-  indices: [number, number, number][];
+export interface MeshOptions {
   styles?: SvgPrimitiveStyle;
   transforms?: Partial<Transformation>;
   name?: string;
   bothSides?: boolean;
+}
+
+export interface MeshParams extends MeshOptions {
+  vertices: Vertex3[];
+  indices: [number, number, number][];
 }
 
 export class Mesh {
@@ -37,7 +41,7 @@ export class Mesh {
   bothSides = false;
   readonly id = Id.get();
 
-  constructor({ vertices, indices, styles, transforms, name, bothSides }: Params) {
+  constructor({ vertices, indices, styles, transforms, name, bothSides }: MeshParams) {
     this.vertices = vertices;
     this.indices = indices;
     this.styles = styles;
@@ -46,7 +50,7 @@ export class Mesh {
     this.transforms = {
       rotation: new Vector4(transforms?.rotation?.x, transforms?.rotation?.y, transforms?.rotation?.z),
       position: new Vector4(transforms?.position?.x, transforms?.position?.y, transforms?.position?.z),
-      scale: new Vector4(transforms?.scale?.x, transforms?.scale?.y, transforms?.scale?.z),
+      scale: new Vector4(transforms?.scale?.x ?? 1, transforms?.scale?.y ?? 1, transforms?.scale?.z ?? 1),
     };
   }
 
@@ -78,5 +82,30 @@ export class Mesh {
 
   get rotationMatrix() {
     return matrixProduct(this.rotationMatrixZ, matrixProduct(this.rotationMatrixX, this.rotationMatrixY));
+  }
+
+  get worldMatrix(): Matrix4x4 {
+    return matrixProduct(this.translationMatrix, matrixProduct(this.scaleMatrix, this.rotationMatrix));
+  }
+
+  get worldVertices(): Vertex3[] {
+    return this.transformVertices(this.worldMatrix);
+  }
+
+  /**
+   * Rotates the vertices themselves and leaves `transforms` alone. Use it to set the initial orientation of a model,
+   * so that `transforms.rotation` turns the already oriented one.
+   */
+  bakeRotation(x: number, y: number, z: number) {
+    const rotation = matrixProduct(rotationMatrixZ(z), matrixProduct(rotationMatrixX(x), rotationMatrixY(y)));
+    // Meshes may share vertices, so they can't be changed in place.
+    this.vertices = this.transformVertices(rotation);
+  }
+
+  private transformVertices(matrix: Matrix4x4): Vertex3[] {
+    return this.vertices.map((vertex) => {
+      const { x, y, z } = vectorMatrixProduct(Vector4.fromVertex(vertex), matrix);
+      return new Vertex3(x, y, z);
+    });
   }
 }

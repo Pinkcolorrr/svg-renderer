@@ -79,7 +79,7 @@ export class RenderPipe {
     const p2 = new Vertex3(((tri.p2.x + 1) / 2) * width, ((1 - tri.p2.y) / 2) * height, tri.p2.z);
     const p3 = new Vertex3(((tri.p3.x + 1) / 2) * width, ((1 - tri.p3.y) / 2) * height, tri.p3.z);
 
-    return new Triangle2(p1, p2, p3, tri.styles, { id: this.mesh.id });
+    return new Triangle2(p1, p2, p3, tri.styles);
   }
 
   private pseudoTriMatrixProduct(vectors: PseudoTri, matrix: Matrix4x4): PseudoTri {

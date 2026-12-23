@@ -1,37 +1,29 @@
-import { Mesh } from "../mesh";
-import { Vector4 } from "../vector4";
+import { Mesh, MeshOptions } from "../mesh";
 import { parseOBJ } from "./object-parser.ts";
 
+/** Loads a mesh from an OBJ file. How the mesh looks and where it stands is up to the options. */
 export class Object3 {
   private readonly url: string;
+  private readonly options: MeshOptions;
   private mesh: Mesh | null = null;
 
-  constructor(url: string) {
+  constructor(url: string, options: MeshOptions = {}) {
     this.url = url;
+    this.options = options;
   }
 
   async getObject() {
     const response = await fetch(this.url);
+    if (!response.ok) {
+      throw new Error(`Failed to load ${this.url}: ${response.status}`);
+    }
     return await response.text();
   }
 
   async getMesh() {
-    if (this.mesh) {
-      return this.mesh;
+    if (!this.mesh) {
+      this.mesh = new Mesh({ ...this.options, ...parseOBJ(await this.getObject()) });
     }
-    const obj = await this.getObject();
-    const parsed = parseOBJ(obj);
-    const mesh = new Mesh({
-      vertices: parsed.vertices,
-      indices: parsed.indices,
-      styles: { fill: "red", stroke: "black" },
-      transforms: {
-        scale: new Vector4(0.2, 0.2, 0.2),
-        rotation: new Vector4(0, 0, 0),
-        position: new Vector4(0, 0, 0),
-      },
-    });
-    this.mesh = mesh;
-    return mesh;
+    return this.mesh;
   }
 }
