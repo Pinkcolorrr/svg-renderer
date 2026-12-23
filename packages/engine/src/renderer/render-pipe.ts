@@ -1,4 +1,5 @@
 import { Camera } from "../camera";
+import { Light } from "../light";
 import { Mesh } from "../mesh";
 import { Triangle2 } from "../primitives/triangle2.ts";
 import { Vertex3 } from "../primitives/vertex3.ts";
@@ -6,6 +7,7 @@ import { matrixProduct } from "../shared/matrix-product.ts";
 import { vectorMatrixProduct } from "../shared/vector-matrix-product.ts";
 import { Vector4 } from "../vector4";
 import { PLANES } from "./planes.ts";
+import { Shader } from "./shader.ts";
 
 type Points = [Vertex3, Vertex3, Vertex3];
 
@@ -13,12 +15,14 @@ type Points = [Vertex3, Vertex3, Vertex3];
 export class RenderPipe {
   private readonly mesh: Mesh;
   private readonly camera: Camera;
+  private readonly lights: Light[];
   private readonly height: number;
   private readonly width: number;
 
-  constructor(mesh: Mesh, camera: Camera, width: number, height: number) {
+  constructor(mesh: Mesh, camera: Camera, width: number, height: number, lights: Light[] = []) {
     this.mesh = mesh;
     this.camera = camera;
+    this.lights = lights;
     this.height = height;
     this.width = width;
   }
@@ -32,18 +36,25 @@ export class RenderPipe {
     const clipped = mesh.vertices.map((vertex) => vectorMatrixProduct(Vector4.fromVertex(vertex), matrix));
     const onScreen = clipped.map((vertex) => (isInsideOfAllPlanes(vertex) ? this.toScreen(vertex) : null));
 
+    const shader = new Shader(mesh, this.lights);
     const triangles: Triangle2[] = [];
 
-    for (const [i1, i2, i3] of mesh.indices) {
-      if (!mesh.bothSides && getOrientation(clipped[i1], clipped[i2], clipped[i3]) < 0) {
+    for (const [index, [i1, i2, i3]] of mesh.indices.entries()) {
+      const isBackSide = getOrientation(clipped[i1], clipped[i2], clipped[i3]) < 0;
+      if (isBackSide && !mesh.bothSides) {
         continue;
       }
 
       const [p1, p2, p3] = [onScreen[i1], onScreen[i2], onScreen[i3]];
       const visible: Points[] = p1 && p2 && p3 ? [[p1, p2, p3]] : this.clip([clipped[i1], clipped[i2], clipped[i3]]);
 
+      if (visible.length === 0) {
+        continue;
+      }
+
+      const styles = shader.getStyles(index, isBackSide);
       for (const points of visible) {
-        triangles.push(new Triangle2(...points, mesh.styles));
+        triangles.push(new Triangle2(...points, styles));
       }
     }
 

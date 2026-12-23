@@ -1,9 +1,13 @@
 import { Vector4 } from "../vector4";
 
 export abstract class Light {
-  lookAt: Vector4;
+  /** 1 is enough to show a surface in its full color. */
+  intensity: number;
 
-  protected constructor(lookAt: Vector4 = new Vector4(0, 0, 0)) {
-    this.lookAt = lookAt;
+  protected constructor(intensity: number) {
+    this.intensity = intensity;
   }
+
+  /** How much light a surface gets. `normal` has the length of 1 and looks out of the visible side. */
+  abstract getBrightness(normal: Vector4): number;
 }

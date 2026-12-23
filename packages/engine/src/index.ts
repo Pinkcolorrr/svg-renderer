@@ -1,4 +1,6 @@
 export { Camera, CameraController, type CameraControllerOptions, fitCameraToMesh } from "./camera";
+export { AmbientLight, DirectionLight, Light } from "./light";
+export type { Color, Material } from "./material";
 export { type Bounds, getBounds, Mesh, type MeshOptions, type MeshParams, type Transformation } from "./mesh";
 export { Object3 } from "./object3";
 export type { SvgPrimitiveStyle } from "./primitives/svg-primitive-style.ts";

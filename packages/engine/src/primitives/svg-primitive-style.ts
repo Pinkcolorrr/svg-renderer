@@ -4,5 +4,6 @@ export interface SvgPrimitiveStyle {
   opacity?: number | string;
   stroke?: string;
   "stroke-opacity"?: number | string;
+  "stroke-width"?: number | string;
   brightness?: number;
 }

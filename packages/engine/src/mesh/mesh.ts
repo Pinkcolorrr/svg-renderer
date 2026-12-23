@@ -1,3 +1,4 @@
+import { Material } from "../material";
 import { SvgPrimitiveStyle } from "../primitives/svg-primitive-style.ts";
 import { Vertex3 } from "../primitives/vertex3.ts";
 import { Id } from "../shared/id-factory.ts";
@@ -20,7 +21,9 @@ export interface Transformation {
 }
 
 export interface MeshOptions {
+  /** Attributes of the drawn paths. `fill` replaces materials with a plain color that ignores lights. */
   styles?: SvgPrimitiveStyle;
+  material?: Material;
   transforms?: Partial<Transformation>;
   name?: string;
   bothSides?: boolean;
@@ -29,21 +32,28 @@ export interface MeshOptions {
 export interface MeshParams extends MeshOptions {
   vertices: Vertex3[];
   indices: [number, number, number][];
+  /** Materials of separate triangles, in the order of `indices`. The rest of the triangles have `material`. */
+  triangleMaterials?: (Material | undefined)[];
 }
 
 export class Mesh {
   vertices: Vertex3[];
   indices: [number, number, number][];
   styles?: SvgPrimitiveStyle;
+  material?: Material;
+  triangleMaterials?: (Material | undefined)[];
   transforms: Transformation;
   name?: string;
   bothSides = false;
   readonly id = Id.get();
 
-  constructor({ vertices, indices, styles, transforms, name, bothSides }: MeshParams) {
+  constructor(params: MeshParams) {
+    const { vertices, indices, styles, material, triangleMaterials, transforms, name, bothSides } = params;
     this.vertices = vertices;
     this.indices = indices;
     this.styles = styles;
+    this.material = material;
+    this.triangleMaterials = triangleMaterials;
     this.name = name;
     this.bothSides = !!bothSides;
     this.transforms = {

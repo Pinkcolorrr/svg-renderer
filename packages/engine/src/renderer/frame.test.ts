@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
 import { Camera, fitCameraToMesh } from "../camera";
+import { DirectionLight } from "../light";
 import { Mesh, MeshOptions } from "../mesh";
 import { Vertex3 } from "../primitives/vertex3.ts";
 import { Scene } from "../scene";
@@ -71,6 +72,31 @@ describe("buildFrame", () => {
     expect(frame.objects[0].paths).toHaveLength(1);
     expect(frame.objects[0].paths[0].styles).toEqual({ fill: "red" });
     expect(frame.objects[0].paths[0].d.match(/M[^Z]+Z/g)).toHaveLength(2);
+  });
+
+  test("shades the sides of a mesh by the lights of the scene", () => {
+    const roof = new Mesh({
+      vertices: [new Vertex3(-2, 0, 0), new Vertex3(0, 0, 2), new Vertex3(2, 0, 0), new Vertex3(0, 2, 0)],
+      indices: [
+        [0, 1, 3],
+        [1, 2, 3],
+      ],
+      material: { color: [1, 1, 1] },
+    });
+    const scene = createScene(roof);
+    const getFills = () =>
+      buildFrame(scene, createCamera(), SIZE, SIZE).objects[0].paths.map(({ styles }) => styles?.fill);
+
+    expect(getFills()).toEqual(["#ffffff"]);
+
+    const light = new DirectionLight(new Vector4(1, 0, 0));
+    scene.add(light);
+    const [left, right] = getFills();
+    expect(left).not.toBe("#000000");
+    expect(right).toBe("#000000");
+
+    scene.removeObject(light);
+    expect(getFills()).toEqual(["#ffffff"]);
   });
 
   test("draws far meshes first", () => {

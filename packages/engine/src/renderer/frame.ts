@@ -1,4 +1,5 @@
 import { Camera } from "../camera";
+import { Light } from "../light";
 import { Mesh } from "../mesh";
 import { Renderable2 } from "../primitives/renderable2.ts";
 import { SvgPrimitiveStyle } from "../primitives/svg-primitive-style.ts";
@@ -37,13 +38,13 @@ export function buildFrame(scene: Scene, camera: Camera, width: number, height: 
   const objects = scene.objects
     .map((mesh) => ({ mesh, distance: findVertexDistance(getWorldCentroid(mesh), camera.position) }))
     .sort((a, b) => b.distance - a.distance)
-    .map(({ mesh }) => ({ id: mesh.id, paths: buildPaths(mesh, camera, width, height) }));
+    .map(({ mesh }) => ({ id: mesh.id, paths: buildPaths(mesh, scene.lights, camera, width, height) }));
 
   return { width, height, objects };
 }
 
-function buildPaths(mesh: Mesh, camera: Camera, width: number, height: number): FramePath[] {
-  const triangles = new RenderPipe(mesh, camera, width, height).run();
+function buildPaths(mesh: Mesh, lights: Light[], camera: Camera, width: number, height: number): FramePath[] {
+  const triangles = new RenderPipe(mesh, camera, width, height, lights).run();
 
   // A path paints its strokes above all its fills, so overlapping triangles must go to different paths.
   return splitToDepthLayers(triangles).flatMap((layer, index) =>
@@ -57,9 +58,12 @@ function buildPaths(mesh: Mesh, camera: Camera, width: number, height: number): 
 
 function groupByStyle(primitives: Renderable2[]): Map<string, Renderable2[]> {
   const groups = new Map<string, Renderable2[]>();
+  // Many primitives share one styles object, there is no need to build the same key again and again.
+  const keys = new Map<SvgPrimitiveStyle | undefined, string>();
 
   for (const primitive of primitives) {
-    const key = getStyleKey(primitive.styles);
+    const key = keys.get(primitive.styles) ?? getStyleKey(primitive.styles);
+    keys.set(primitive.styles, key);
     const group = groups.get(key);
     if (group) {
       group.push(primitive);

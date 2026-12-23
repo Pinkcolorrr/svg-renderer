@@ -23,3 +23,20 @@ test("ignores comments, materials, normals and extra whitespace", () => {
   expect(vertices).toEqual([{ x: 1, y: 2, z: 3 }]);
   expect(indices).toEqual([]);
 });
+
+test("remembers the material of every triangle", () => {
+  const { materialNames, materialFiles } = parseOBJ(
+    "mtllib my colors.mtl\nf 1 2 3\nusemtl dark wood\nf 1 2 3 4\nusemtl steel\nf 1 2 3",
+  );
+
+  expect(materialFiles).toEqual(["my colors.mtl"]);
+  expect(materialNames).toEqual([undefined, "dark wood", "dark wood", "steel"]);
+});
+
+test("splits a face with more than three vertices", () => {
+  expect(parseOBJ("f 1/1 2/2 3/3 4/4 5/5").indices).toEqual([
+    [0, 1, 2],
+    [0, 2, 3],
+    [0, 3, 4],
+  ]);
+});

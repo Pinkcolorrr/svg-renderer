@@ -1,6 +1,6 @@
 import "./index.css";
 
-import { Camera, fitCameraToMesh, Renderer, Scene } from "@svg-renderer/engine";
+import { AmbientLight, Camera, DirectionLight, fitCameraToMesh, Renderer, Scene, Vector4 } from "@svg-renderer/engine";
 
 import { sword } from "./meshes/sword";
 
@@ -13,6 +13,10 @@ document.body.appendChild(container);
 const renderer = new Renderer(container, window.innerWidth, window.innerHeight);
 const camera = new Camera(50, window.innerWidth / window.innerHeight, 0.1, 3000000);
 const scene = new Scene();
+
+// The camera looks along the z axis with x going to the left: the light comes from above, behind its left shoulder.
+scene.add(new DirectionLight(new Vector4(-1, -1, 1), 0.8));
+scene.add(new AmbientLight(0.35));
 
 async function initScene() {
   const swordMesh = await sword.getMesh();
