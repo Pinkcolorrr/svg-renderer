@@ -11,9 +11,7 @@
     "preview": "vite preview",
     "deploy": "npm run build && gh-pages -d dist"
   },
-  "dependencies": {},
   "devDependencies": {
-    "globals": "^16.1.0",
     "@eslint/js": "^9.17.0",
     "@types/node": "^22.10.5",
     "autoprefixer": "^10.4.20",
@@ -21,6 +19,8 @@
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.1",
     "eslint-plugin-simple-import-sort": "^12.1.1",
+    "gh-pages": "^6.3.0",
+    "globals": "^16.1.0",
     "postcss": "^8.5.3",
     "prettier": "^3.4.2",
     "typescript": "~5.6.2",
