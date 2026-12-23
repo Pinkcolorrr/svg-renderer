@@ -19,10 +19,10 @@
 
 ### 2. Перейти на Bun
 
-- [ ] Установить Bun.
-- [ ] Выполнить `bun install`: версии перенесутся из `package-lock.json` в `bun.lock`.
-- [ ] Проверить dev-сервер и сборку, затем удалить `package-lock.json`.
-- [ ] Заменить `npm run` в скриптах `package.json` и в `.claude/launch.json`.
+- [x] Установить Bun.
+- [x] Выполнить `bun install`: версии перенесутся из `package-lock.json` в `bun.lock`.
+- [x] Проверить dev-сервер и сборку, затем удалить `package-lock.json`.
+- [x] Заменить `npm run` в скриптах `package.json` и в `.claude/launch.json`.
 
 Vite остаётся сборщиком. Bun заменяет npm и запускает тесты.
 
