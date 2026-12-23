@@ -1,6 +1,6 @@
 import { Camera } from "@/camera";
 import { Mesh } from "@/mesh";
-import { Triangle2 } from "@/primitives/triangle2.ts";
+import { splitToDepthLayers } from "@/renderer/depth-layers.ts";
 import { RenderPipe } from "@/renderer/render-pipe.ts";
 import { Scene } from "@/scene";
 import { vectorMatrixProduct } from "@/shared/vector-matrix-product.ts";
@@ -33,9 +33,12 @@ export class Renderer {
 
     const projected = objects.map((mesh) => {
       const renderPipe = new RenderPipe(mesh, camera, this.width, this.height);
-      return mesh.triangles
-        .flatMap((triangle) => renderPipe.apply(triangle))
-        .sort((a, b) => this.getTriangleDepth(b) - this.getTriangleDepth(a));
+      const triangles = mesh.triangles.flatMap((triangle) => renderPipe.apply(triangle));
+
+      return splitToDepthLayers(triangles).flatMap((layer, index) => {
+        layer.forEach((triangle) => (triangle.layer = index));
+        return layer;
+      });
     });
 
     this.renderer2D.render(projected);
@@ -78,23 +81,5 @@ export class Renderer {
     const vWorld = vectorMatrixProduct(vScale, (mesh as any).translationMatrix);
 
     return { x: vWorld.x / vWorld.w, y: vWorld.y / vWorld.w, z: vWorld.z / vWorld.w };
-  }
-
-  private getTriangleDepth(triangle: Triangle2): number {
-    let depthSum = 0;
-    let depthPoints = 0;
-
-    for (const point of triangle.points as Array<{ z?: unknown }>) {
-      if (typeof point.z === "number" && Number.isFinite(point.z)) {
-        depthSum += point.z;
-        depthPoints += 1;
-      }
-    }
-
-    if (depthPoints === 0) {
-      return 0;
-    }
-
-    return depthSum / depthPoints;
   }
 }

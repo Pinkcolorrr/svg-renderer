@@ -112,13 +112,8 @@ export class SvgRenderer {
         : "default";
 
       key += primitives[0]?.data?.id;
-      if (isPoly(prim)) {
-        const depthBucket = this.getDepthBucket(prim);
-        if (depthBucket !== null) {
-          key += `|z:${depthBucket}`;
-        }
-        key += `|w:${this.getPolyWindingSign(prim)}`;
-      }
+      // A path paints its strokes above all its fills, so overlapping primitives must go to different paths.
+      key += `|layer:${prim.layer}`;
 
       if (!groups.has(key)) {
         groups.set(key, []);
@@ -127,51 +122,6 @@ export class SvgRenderer {
     }
 
     return groups;
-  }
-
-  private getPolyWindingSign(primitive: Renderable2): -1 | 0 | 1 {
-    if (!isPoly(primitive) || !primitive.closed || primitive.points.length < 3) {
-      return 0;
-    }
-
-    let twiceArea = 0;
-    const points = primitive.points;
-
-    for (let i = 0; i < points.length; i++) {
-      const curr = points[i];
-      const next = points[(i + 1) % points.length];
-      twiceArea += curr.x * next.y - next.x * curr.y;
-    }
-
-    if (Math.abs(twiceArea) < 1e-9) {
-      return 0;
-    }
-
-    return twiceArea > 0 ? 1 : -1;
-  }
-
-  private getDepthBucket(primitive: Renderable2): number | null {
-    if (!isPoly(primitive) || primitive.points.length === 0) {
-      return null;
-    }
-
-    let sumDepth = 0;
-    let depthPoints = 0;
-    for (const point of primitive.points as Array<{ z?: unknown }>) {
-      if (typeof point.z === "number" && Number.isFinite(point.z)) {
-        sumDepth += point.z;
-        depthPoints += 1;
-      }
-    }
-
-    if (depthPoints === 0) {
-      return null;
-    }
-
-    const depth = sumDepth / depthPoints;
-    const clamped = Math.max(-1, Math.min(1, depth));
-    const buckets = 96;
-    return Math.floor(((clamped + 1) / 2) * (buckets - 1));
   }
 
   private getPathData(primitives: Renderable2[]): string {
