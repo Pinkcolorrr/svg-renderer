@@ -1,87 +1,55 @@
-interface MouseMoveEvent<T extends PointerEvent> {
-  event: T;
-  xDir: "left" | "right";
-  yDir: "up" | "down";
-  xSpeed: number;
-  ySpeed: number;
-}
-
-interface MouseWheelEvent<T extends WheelEvent> {
-  event: T;
-  smoothSpeed: number;
-  rawSpeed: number;
-  dir: "down" | "up";
-}
-
-const MOUSE_SENSITIVITY = 0.02;
+const LINE_HEIGHT = 16;
 
 export class MouseController {
-  static onWheel<T extends (event: MouseWheelEvent<WheelEvent>) => void>(fn: T) {
-    let lastTime = new Date().getTime();
-    let smoothSpeed = 0;
-    const alpha = 0.2;
-
+  /** Passes the scrolled distance in pixels, positive when scrolling down. */
+  static onWheel(fn: (delta: number) => void) {
     const handler = (e: WheelEvent) => {
-      const now = Date.now();
-      const timeDiff = Math.max(now - lastTime, 1);
-      lastTime = now;
-      const delta = e.deltaY;
-      const rawSpeed = Math.abs(delta / timeDiff);
-      smoothSpeed = smoothSpeed * (1 - alpha) + rawSpeed * alpha;
-
-      fn({
-        event: e,
-        smoothSpeed,
-        rawSpeed,
-        dir: delta > 0 ? "down" : "up",
-      });
+      const isInLines = e.deltaMode === 1;
+      fn(isInLines ? e.deltaY * LINE_HEIGHT : e.deltaY);
     };
 
     window.addEventListener("wheel", handler);
 
-    return () => {
-      window.removeEventListener("wheel", handler);
-    };
+    return () => window.removeEventListener("wheel", handler);
   }
 
-  static onPointerDownMove<T extends (event: MouseMoveEvent<PointerEvent>) => void>(fn: T) {
-    let isDown = false;
-    let lastX: number | null = null;
-    let lastY: number | null = null;
+  /** Passes the distance in pixels between the moves of a pressed pointer: a mouse, a finger or a pen. */
+  static onDrag(fn: (dx: number, dy: number) => void) {
+    let last: { id: number; x: number; y: number } | null = null;
 
-    const downHandler = () => (isDown = true);
-    const upHandler = () => {
-      isDown = false;
-      lastX = null;
-      lastY = null;
+    const downHandler = (e: PointerEvent) => {
+      if (e.button === 0 && !last) {
+        last = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }
+    };
+    const upHandler = (e: PointerEvent) => {
+      if (e.pointerId === last?.id) {
+        last = null;
+      }
     };
     const moveHandler = (e: PointerEvent) => {
-      if (isDown) {
-        if (lastX && lastY) {
-          const dx = e.clientX - lastX;
-          const dy = e.clientY - lastY;
-
-          fn({
-            event: e,
-            xDir: dx > 0 ? "right" : "left",
-            yDir: dy > 0 ? "down" : "up",
-            xSpeed: Math.abs(dx) * MOUSE_SENSITIVITY,
-            ySpeed: Math.abs(dy) * MOUSE_SENSITIVITY,
-          });
-        }
-
-        lastX = e.clientX;
-        lastY = e.clientY;
+      if (e.pointerId !== last?.id) {
+        return;
       }
+      if (e.buttons === 0) {
+        // The button was released outside of the page.
+        last = null;
+        return;
+      }
+      const [dx, dy] = [e.clientX - last.x, e.clientY - last.y];
+      last = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      fn(dx, dy);
     };
 
     window.addEventListener("pointerdown", downHandler);
     window.addEventListener("pointerup", upHandler);
+    window.addEventListener("pointercancel", upHandler);
     window.addEventListener("pointermove", moveHandler);
 
     return () => {
       window.removeEventListener("pointerdown", downHandler);
       window.removeEventListener("pointerup", upHandler);
+      window.removeEventListener("pointercancel", upHandler);
       window.removeEventListener("pointermove", moveHandler);
     };
   }

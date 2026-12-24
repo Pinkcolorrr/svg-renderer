@@ -1,30 +1,50 @@
+import { degToRad } from "../shared/deg-to-rad.ts";
 import { KeyboardController } from "../shared/keyboard-controller.ts";
 import { MouseController } from "../shared/mouse-controller.ts";
 import { Vector4 } from "../vector4";
 import { Camera } from "./camera.ts";
 
+// Radians per pixel
+const DRAG_SENSITIVITY = 0.002;
+// Seconds of movement at the usual speed per pixel of scrolling
+const WHEEL_SENSITIVITY = 0.002;
+
 const CAMERA_CONTROL_DEFAULT_OPTIONS: CameraControllerOptions = {
-  speed: 0.5,
+  speed: 10,
+  rotationSpeed: 60,
+  minPitch: -89,
+  maxPitch: 89,
+  minHeight: -Infinity,
   allowKeyboardControl: true,
   allowMouseControl: true,
-  rotationSpeed: 0.1,
 };
 
 export interface CameraControllerOptions {
+  /** Units per second. */
   speed: number;
+  /** Degrees per second for the arrow keys. */
   rotationSpeed: number;
+  /** Limits of the angle in degrees between the view and the horizon, negative when looking down. */
+  minPitch: number;
+  maxPitch: number;
+  /** The camera doesn't go below this y, for example under the ground. */
+  minHeight: number;
   allowKeyboardControl: boolean;
   allowMouseControl: boolean;
 }
 
+/**
+ * Free camera. Dragging and the arrow keys turn it around itself, W and S or the wheel move it along the view,
+ * A and D move it sideways, E and Q move it up and down.
+ */
 export class CameraController {
-  private camera: Camera;
-  private options: CameraControllerOptions;
+  private readonly camera: Camera;
+  private readonly options: CameraControllerOptions;
   private unsubscribers: (() => void)[] = [];
 
-  constructor(camera: Camera, options: Partial<CameraControllerOptions> = CAMERA_CONTROL_DEFAULT_OPTIONS) {
+  constructor(camera: Camera, options: Partial<CameraControllerOptions> = {}) {
     this.camera = camera;
-    this.options = this.getOptions(options);
+    this.options = { ...CAMERA_CONTROL_DEFAULT_OPTIONS, ...options };
 
     if (this.options.allowKeyboardControl) {
       this.initKeyboardControl();
@@ -41,116 +61,80 @@ export class CameraController {
     this.unsubscribers = [];
   }
 
-  get forward() {
-    const lookAt = Vector4.subtract(this.camera.lookAt, this.camera.position).normalized;
-    if (lookAt.module === 0) {
-      return new Vector4(0, 0, -1).normalized;
-    }
-    return lookAt;
-  }
-
-  get up() {
-    return new Vector4(0, 1, 0).normalized;
-  }
-
-  get right() {
-    return Vector4.cross(this.forward, this.up).normalized;
-  }
-
   private initMouseControl() {
     this.unsubscribers.push(
-      MouseController.onPointerDownMove((e) => {
-        this.rotateHorizontally(e.xDir === "right", e.xSpeed);
-        this.rotateVertically(e.yDir === "down", e.ySpeed);
-      }),
-      MouseController.onWheel((e) => {
-        if (e.dir === "down") {
-          this.moveBackward(e.smoothSpeed);
-        } else {
-          this.moveForward(e.smoothSpeed);
-        }
-      }),
+      // The picture follows the pointer, so the camera turns the opposite way.
+      MouseController.onDrag((dx, dy) => this.rotate(dx * DRAG_SENSITIVITY, dy * DRAG_SENSITIVITY)),
+      MouseController.onWheel((delta) => this.move(-delta * WHEEL_SENSITIVITY * this.options.speed, 0, 0)),
     );
   }
 
   private initKeyboardControl() {
+    const codes = ["KeyW", "KeyA", "KeyS", "KeyD", "KeyQ", "KeyE", "ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"];
+
     this.unsubscribers.push(
-      KeyboardController.onKeyHold("w", () => this.moveForward()),
-      KeyboardController.onKeyHold("s", () => this.moveBackward()),
-      KeyboardController.onKeyHold("a", () => this.moveLeft()),
-      KeyboardController.onKeyHold("d", () => this.moveRight()),
-      KeyboardController.onKeyHold("arrowleft", () => this.rotateHorizontally(true)),
-      KeyboardController.onKeyHold("arrowright", () => this.rotateHorizontally(false)),
-      KeyboardController.onKeyHold("arrowup", () => this.rotateVertically(true)),
-      KeyboardController.onKeyHold("arrowdown", () => this.rotateVertically(false)),
+      KeyboardController.onKeysHold(codes, (held, elapsedSeconds) => {
+        const getAxis = (positive: string, negative: string) => Number(held.has(positive)) - Number(held.has(negative));
+
+        const angle = degToRad(this.options.rotationSpeed) * elapsedSeconds;
+        this.rotate(getAxis("ArrowLeft", "ArrowRight") * angle, getAxis("ArrowUp", "ArrowDown") * angle);
+
+        const [forward, right, up] = [getAxis("KeyW", "KeyS"), getAxis("KeyD", "KeyA"), getAxis("KeyE", "KeyQ")];
+        // Several keys together must not make the movement faster.
+        const step = (this.options.speed * elapsedSeconds) / (Math.hypot(forward, right, up) || 1);
+        this.move(forward * step, right * step, up * step);
+      }),
     );
   }
 
-  private moveForward(speedRation: number = 1) {
-    const move = Vector4.scalarProduct(this.forward, this.options.speed * speedRation);
-    this.camera.position = Vector4.sum(this.camera.position, move);
-    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
+  private move(forward: number, right: number, up: number) {
+    if (forward === 0 && right === 0 && up === 0) {
+      return;
+    }
+    const { yaw, pitch } = this.getView();
+    const { position, lookAt } = this.camera;
+    const view = getDirection(yaw, pitch);
+
+    const y = position.y + view.y * forward + up;
+    const shift = new Vector4(
+      view.x * forward + Math.cos(yaw) * right,
+      Math.max(y, this.options.minHeight) - position.y,
+      view.z * forward - Math.sin(yaw) * right,
+    );
+
+    this.camera.position = Vector4.sum(position, shift);
+    this.camera.lookAt = Vector4.sum(lookAt, shift);
   }
 
-  private moveBackward(speedRation: number = 1) {
-    const move = Vector4.scalarProduct(this.forward, -this.options.speed * speedRation);
-    this.camera.position = Vector4.sum(this.camera.position, move);
-    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
+  /** Turns the camera on the spot, positive angles turn it to the left and up. */
+  private rotate(yawChange: number, pitchChange: number) {
+    if (yawChange === 0 && pitchChange === 0) {
+      return;
+    }
+    const { yaw, pitch, distance } = this.getView();
+    const { minPitch, maxPitch } = this.options;
+    const newPitch = clamp(pitch + pitchChange, degToRad(minPitch), degToRad(maxPitch));
+
+    const view = Vector4.scalarProduct(getDirection(yaw + yawChange, newPitch), distance);
+    this.camera.lookAt = Vector4.sum(this.camera.position, view);
   }
 
-  private moveLeft() {
-    const move = Vector4.scalarProduct(this.right, -this.options.speed);
-    this.camera.position = Vector4.sum(this.camera.position, move);
-    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
-  }
+  /** Where the camera looks. Yaw is 0 when it looks to the negative z side. */
+  private getView() {
+    const view = Vector4.subtract(this.camera.lookAt, this.camera.position);
 
-  private moveRight() {
-    const move = Vector4.scalarProduct(this.right, this.options.speed);
-    this.camera.position = Vector4.sum(this.camera.position, move);
-    this.camera.lookAt = Vector4.sum(this.camera.lookAt, move);
-  }
-
-  private rotateHorizontally(isLeft: boolean, speedRation: number = 1) {
-    const angle = (isLeft ? 1 : -1) * (this.options.rotationSpeed * speedRation);
-    const offset = Vector4.subtract(this.camera.position, this.camera.lookAt);
-    const sin = Math.sin(angle);
-    const cos = Math.cos(angle);
-    const rotatedX = offset.x * cos - offset.z * sin;
-    const rotatedZ = offset.x * sin + offset.z * cos;
-    this.camera.position.x = this.camera.lookAt.x + rotatedX;
-    this.camera.position.z = this.camera.lookAt.z + rotatedZ;
-  }
-
-  private rotateVertically(isUp: boolean, speedRation: number = 1) {
-    const angle = (isUp ? -1 : 1) * (this.options.rotationSpeed * speedRation);
-    const offset = Vector4.subtract(this.camera.position, this.camera.lookAt);
-
-    const sin = Math.sin(angle);
-    const cos = Math.cos(angle);
-
-    const x = offset.x;
-    const y = offset.y;
-    const z = offset.z;
-
-    const u = this.right.x;
-    const v = this.right.y;
-    const w = this.right.z;
-
-    const rotatedX = u * (u * x + v * y + w * z) * (1 - cos) + x * cos + (-w * y + v * z) * sin;
-    const rotatedY = v * (u * x + v * y + w * z) * (1 - cos) + y * cos + (w * x - u * z) * sin;
-    const rotatedZ = w * (u * x + v * y + w * z) * (1 - cos) + z * cos + (-v * x + u * y) * sin;
-
-    this.camera.position.x = this.camera.lookAt.x + rotatedX;
-    this.camera.position.y = this.camera.lookAt.y + rotatedY;
-    this.camera.position.z = this.camera.lookAt.z + rotatedZ;
-  }
-
-  private getOptions(options: Partial<CameraControllerOptions>): CameraControllerOptions {
     return {
-      speed: options.speed ?? CAMERA_CONTROL_DEFAULT_OPTIONS.speed,
-      allowKeyboardControl: options.allowKeyboardControl ?? CAMERA_CONTROL_DEFAULT_OPTIONS.allowKeyboardControl,
-      allowMouseControl: options.allowMouseControl ?? CAMERA_CONTROL_DEFAULT_OPTIONS.allowMouseControl,
-      rotationSpeed: options.rotationSpeed ?? CAMERA_CONTROL_DEFAULT_OPTIONS.rotationSpeed,
+      yaw: Math.atan2(-view.x, -view.z),
+      pitch: Math.atan2(view.y, Math.hypot(view.x, view.z)),
+      distance: view.module || 1,
     };
   }
+}
+
+function getDirection(yaw: number, pitch: number): Vector4 {
+  return new Vector4(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
 }
